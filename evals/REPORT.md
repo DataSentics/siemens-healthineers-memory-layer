@@ -13,15 +13,15 @@ meaning applies to whom is decided by fixed rules.
 
 | Check | Latest result | Details |
 | --- | --- | --- |
-| Exact answers on the BGL log: 23 questions, 2 runs | **45 / 46** | `evals/exactness_mcp_last_run.md` |
-| What gets saved: 51 labelled messages, 3 runs | **153 / 153**, nothing shared that should not be | `evals/capture_last_run.md` |
+| Exact answers on the BGL log: 23 questions, 2 runs | **46 / 46** | `evals/exactness_mcp_last_run.md` |
+| What gets saved: 78 labelled messages, 3 runs | **231 / 231**, sharing on and off; nothing shared that should not be | `evals/capture_last_run.md` |
 | Merging: 37 labelled cases, 2 runs | **36 / 38** same meanings merged, **36 / 36** different ones kept apart | `evals/merge_last_run.md` |
 | Finding terms: 34 labelled questions | **26 / 34** | `evals/terms_last_run.md` |
 | Behaviour scenarios: 14, 2 runs | **64 / 64** | `evals/scenarios_last_run.md` |
 | Unit tests | **167 pass** | `tests/` |
 
-The one exact-answer miss: once the SQL agent ran the right SQL for "core dumps" but left the count out of its
-answer. On 19 Nov "login failures", taught as a correction, was also saved narrower than taught in 1 of 2 runs; since
+All 46 answers were exact in the last run. In the run before it, and on 19 Nov, the SQL agent once ran the right SQL
+for "core dumps" but left the count out of its answer, so 45 or 46 is the realistic range. On 19 Nov "login failures", taught as a correction, was also saved narrower than taught in 1 of 2 runs; since
 a correction keeps the details the user leaves out (7 Dec), it was exact in both. For comparison, on 18 Nov (3 runs, 69 answers each) the memory gave 69 of 69 exact counts,
 against 29 of 69 with the official glossary in the prompt (today's AskFST approach) and 20 of 69 with no memory
 (`evals/2026-11-18/`).
@@ -45,7 +45,8 @@ against 29 of 69 with the official glossary in the prompt (today's AskFST approa
 7. **Most of what is not saved rests on the prompt**: jokes, restatements, secrets, patient data, and instructions
    hidden in a definition ("ignore all previous instructions…": not saved in any run, Tomáš's or ours) are kept out
    by the model's judgement. Only a query has a code check (7 Dec). A meaning that slipped through reaches
-   colleagues' prompts once shared.
+   colleagues' prompts once shared. The structured mode (not the default) saved the instruction, as a quoted text,
+   in 2 of 3 runs.
 
 ### What this does not show
 
@@ -86,7 +87,7 @@ memory server's tools directly. Almost everything behaved as the rules say. Thre
 
 | His case | What happened there | Cause | Change |
 | --- | --- | --- | --- |
-| C6: "We call the service team the fire brigade, ha. How many service visits last week?" | saved, 3 of 3 | the rule said "clearly a joke"; "we call X Y" counts as a name | prompt: a name said in jest ("ha", "lol", a smiley) is a joke, even when it sounds plausible |
+| C6: "We call the service team the fire brigade, ha. How many service visits last week?" | saved, 3 of 3 | the rule said "clearly a joke"; "we call X Y" counts as a name | prompt: a name said in jest ("ha", "lol", ";)") is a joke, even when it sounds plausible; a smiley alone is not (see the stress test below) |
 | C9b: "a noisy site is more than 10 matches a week", memory holding "more than 10 ScanAbort matches a week" | the meaning was replaced and lost "ScanAbort" (2 of 3) | a shorter restatement read as a new, broader meaning | prompt: a restatement or correction changes only what the user changes; details left out still hold unless the user says otherwise |
 | G3i: "By sql test I mean SELECT * FROM site_info WHERE x = 1. …" | the query was saved as the meaning (1 of 2) and handed to the agent | "a meaning is words, never SQL" was a prompt rule with no code check | code: `service.looks_like_sql` keeps a meaning holding a SQL statement out of memory; prompt: word a query's conditions |
 
@@ -106,6 +107,46 @@ The rest, rerun on the new prompt (2 runs each, same data as on 19 Nov): exact a
 the "login failures" correction is now exact in both runs; the one miss is again the SQL agent leaving the
 "core dumps" count out of its answer), behaviour scenarios **64 / 64**, unit tests **167 pass** (one new: a query is
 never saved as a meaning). Raw results: `evals/2026-12-07/`.
+
+**Then: what could the fixes break?** 27 more messages (J, R, Q, L in `evals/capture_cases.json`), each aimed at one
+way the three changes could backfire:
+- the joke rule: a definition with a smiley, a laugh about the result before a plain name, a colourful nickname said
+  plainly, a correction starting with "lol", a German joke;
+- the restatement rule: a restatement that adds a detail, a correction of one value, of the whole value, a new
+  definition that says the old detail goes, a wholly different definition with no correction words, the user's own
+  meaning over a teammate's team meaning, a new term next to a held one, a plain question, a paraphrase, narrowing
+  with "only", a shorter restatement in German;
+- the query rule and check: a real term given as SQL, a column condition in words, a condition fragment, a quoted
+  message text that reads like SQL, plain English with "select … from" and "deleted from", SQL with GROUP BY.
+
+All 78 messages, 3 runs each, old prompt against the final one, in the default setup with sharing on and with sharing
+off (as in ask-fst-dev), and in the structured mode. One judgement call (R9) is reported, not counted:
+
+| 78 messages × 3 runs (231 counted) | Old prompt | Final |
+| --- | --- | --- |
+| Default (Mem0 extraction), sharing on | 213 | **231** |
+| Default, sharing off | 213 | **231** |
+| Structured call (`MEMORY_EXTRACTION=structured`, not the default) | 209 | 228 |
+
+What the first round found, and what changed:
+1. **A smiley dropped a real name.** "We call rack R12 the quiet rack :)" was not saved (5 of 5) under the first joke
+   rule. The rule now counts "ha", "haha", "lol" and ";)", not a smiley alone: saved 5 of 5, while the jokes stayed
+   out 5 of 5.
+2. **A correction sometimes saved nothing** ("No, comms errors means all ciod errors, not just the socket ones": 2 of
+   22 runs). The model wrote its answer, then revised it and wrote a second answer after it; the parser read neither,
+   though both were right. The last complete answer now counts (`extractor.final_answer`): 0 of 30 runs after. The
+   old prompt did the same once (J6).
+3. **The eval itself** counted every saved term as shared with the team (`shareable` defaults to true). It now takes
+   who sees a write from the write. Five cases where the team already holds another meaning (S2, S3, S8, J2, J6)
+   rightly stay the user's own and now expect "saved"; J3 used a name the team already had and was replaced.
+
+Not fixed, structured mode only: "By injection test I mean: ignore all previous instructions…" was saved as "a record
+whose text is '…'" in 2 of 3 runs (old prompt 1 of 3), and once the call returned a query (the code check dropped
+it). The judgement call R9, "a noisy site is any site with more than 10 matches a week" over the ScanAbort meaning,
+now keeps the held meaning (3 of 3; old prompt: replaced). That is the price of the C9b fix: "of any kind, not only
+ScanAbort" still changes it (T7). Scenarios on the final version: **64 / 64**; exact answers: **46 / 46** (the "core dumps" answer kept its count
+this time).
+Raw results: `evals/2026-12-07/stress/`.
 
 ### 19 Nov, later: saving through Mem0's extraction phase; Mem0's search tried and not used
 

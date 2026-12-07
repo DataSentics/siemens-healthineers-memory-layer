@@ -105,14 +105,15 @@ decides. A definition said in passing counts, without "remember that" ("we call 
 correction is the strongest case ("no, memory errors means only DDR"). Not saved: one-off details of a question (a
 rack, a date range), questions and hypotheticals, other people's views, plans and deadlines, secrets, customer or
 patient data, what the org directory already says, the assistant's own reading that the user did not state, jokes
-(a name said in jest, with "ha", "lol" or a smiley, counts as a joke even when it sounds plausible).
+(a name said in jest, with "ha", "lol" or ";)", counts as a joke even when it sounds plausible; a smiley alone
+does not).
 Only the latest user message can teach; earlier messages are context. A restatement or correction of a term memory
 already holds for the user changes only what the user changes: details they leave out still hold unless they say
 otherwise. So "a noisy site is more than 10 matches a week" said over "more than 10 ScanAbort matches a week" is the
 same meaning (R17), and "no, more than 10" over "more than 5 ScanAbort matches" keeps ScanAbort. Code:
-`extractor.extract`, `extractor.MEM0_SYSTEM`. Tested by: `scripts/eval_capture.py` on the 51 labelled messages in
-`evals/capture_cases.json` (each marked "shared", "none", "saved" or "no_sql"; 8 come from Tomáš's test in
-ask-fst-dev); last result 153 of 153 runs right.
+`extractor.extract`, `extractor.MEM0_SYSTEM`, `extractor.final_answer`. Tested by: `scripts/eval_capture.py` on the
+78 labelled messages in `evals/capture_cases.json` (8 from Tomáš's test in ask-fst-dev, 27 aimed at what these rules
+could break); last result 231 of 231 runs right, with sharing on and with sharing off.
 
 **R14. A definition is words, kept exact.** One sentence, at most 400 characters (term at most 80), with every exact
 value that pins it down: codes, component and level names, numbers, quoted message texts. Never a query: when the

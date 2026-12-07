@@ -2,10 +2,10 @@
 
 6.3 min. Model from `.env`; Mem0 embeddings: `databricks-gte-large-en`.
 
-- Seeded meanings: **33 / 34** answers exact
+- Seeded meanings: **34 / 34** answers exact
 - Taught in conversation: **12 / 12** answers exact
-- All: **45 / 46**
-- Memory lookup inside the turn: median 826 ms, max 5486 ms
+- All: **46 / 46**
+- Memory lookup inside the turn: median 839 ms, max 5097 ms
 
 | Question | Exact in runs |
 | --- | --- |
@@ -21,7 +21,7 @@
 | seeded: mei.chen: How many lustre problems were there in total? | 2 / 2 |
 | seeded: mei.chen: How many TLB errors were there in November 2005? | 2 / 2 |
 | seeded: mei.chen: How many rts crashes were there in total? | 2 / 2 |
-| seeded: mei.chen: How many core dumps were there in December 2005? | 1 / 2 |
+| seeded: mei.chen: How many core dumps were there in December 2005? | 2 / 2 |
 | seeded: mei.chen: How many events did the io nodes report in December 2005? | 2 / 2 |
 | seeded: mei.chen: How many kernel crashes were there in total? | 2 / 2 |
 | seeded: petra.lind: How many memroy errors were there in November 2005? | 2 / 2 |

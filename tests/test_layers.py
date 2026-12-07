@@ -219,6 +219,14 @@ def test_mem0_extraction_reads_facts_as_ops():
     llm_bad = GenericFakeChatModel(messages=iter([AIMessage("sorry, no json here")]))
     assert extract(llm_bad, None, "hi", "hello", [], []) == extract(llm_bad.__class__(messages=iter([AIMessage("[]")])),
                                                                      None, "hi", "hello", [], [])
+    # The model revised itself and wrote a second answer after the first: the last one counts (seen 7 Dec).
+    revised = ('{"facts": ["comms errors: all ciod errors, messages from ciod that report an error"], "relevance": []}\n'
+               'Hmm, I should keep to what the user said. Corrected output:\n'
+               '{"facts": ["comms errors: all ciod errors, not just the socket ones"], "relevance": '
+               '[{"item_id": "c1", "level": "high", "reason": "user corrected it"}]}')
+    out = extract(GenericFakeChatModel(messages=iter([AIMessage(revised)])), None, "No, all ciod errors.", "Ok.", [], [])
+    assert [(o.term, o.meaning) for o in out.ops] == [("comms errors", "all ciod errors, not just the socket ones")]
+    assert [r.item_id for r in out.relevance] == ["c1"]
 
 
 # ---- departments ---------------------------------------------------------------------------------------------

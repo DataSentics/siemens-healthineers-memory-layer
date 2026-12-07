@@ -78,8 +78,8 @@ deadlines, appointments); passwords and other secrets; data about customers or p
 directory already has (their team, manager, when they joined); the assistant's own interpretation of a term that the
 user neither stated nor confirmed (that is evidence=inferred, and it is never saved).
 Set is_joke=true for definitions that are clearly jokes or nonsense: they are not saved.
-A name the user marks as said in jest ("ha", "haha", "lol", a smiley or a wink) is a joke too, even when it sounds
-plausible: only a name said plainly is vocabulary.
+A name the user marks as said in jest ("ha", "haha", "lol", ";)") is a joke too, even when it sounds plausible. A
+smiley alone (":)") does not make it one.
 
 Memory items applied this turn are already remembered: never add them again just because they were used. Only return
 an op for one when the user corrects or refines it; then return op=update with its target_item_id.
@@ -211,7 +211,7 @@ def extract(llm: BaseChatModel, previous_answer: str | None, user_message: str, 
     `own`: the user's own definitions saved earlier (so a correction or "forget" can name one).
     `sql`: the SQL that ran this turn (optional; it helps word a definition exactly).
     `recent`: the user's earlier messages in this conversation, oldest first (context only)."""
-    from mem0.memory.utils import extract_json, normalize_facts, parse_messages, remove_code_blocks
+    from mem0.memory.utils import normalize_facts, parse_messages, remove_code_blocks
 
     from .middleware import message_text
 
@@ -229,12 +229,9 @@ def extract(llm: BaseChatModel, previous_answer: str | None, user_message: str, 
     text = remove_code_blocks(message_text(llm.invoke([("system", MEM0_SYSTEM),
                                                         ("human", f"Input:\n{parse_messages(messages)}")])))
     try:
-        try:
-            data = json.loads(text, strict=False)
-        except json.JSONDecodeError:
-            data = json.loads(extract_json(text), strict=False)
-    except (ValueError, TypeError):
-        data = {}
+        data = json.loads(text, strict=False)
+    except ValueError:
+        data = final_answer(text)
     data = data if isinstance(data, dict) else {}
     facts = _listed(data.get("facts"))
     rated = []
@@ -245,6 +242,23 @@ def extract(llm: BaseChatModel, previous_answer: str | None, user_message: str, 
             pass
     return MemoryOps(ops=fact_ops(normalize_facts(facts if isinstance(facts, list) else []), applied, own),
                      relevance=rated)
+
+
+def final_answer(text: str) -> dict:
+    """The answer object in text around it. The model sometimes revises itself and writes a second answer after the
+    first ("Hmm, let me refine: {...}"), which no JSON parser reads as one document: the last complete object with
+    facts is its final answer (seen on 7 Dec in 2 of 30 runs of a correction, both answers right, nothing saved)."""
+    decoder, found, i = json.JSONDecoder(strict=False), [], text.find("{")
+    while i != -1:
+        try:
+            obj, end = decoder.raw_decode(text, i)
+        except ValueError:
+            i = text.find("{", i + 1)
+            continue
+        if isinstance(obj, dict):
+            found.append(obj)
+        i = text.find("{", end)
+    return next((o for o in reversed(found) if "facts" in o), found[-1] if found else {})
 
 
 def fact_ops(facts: list[str], applied: list[dict], own: list[dict]) -> list[MemoryOp]:
