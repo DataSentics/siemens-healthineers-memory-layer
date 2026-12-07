@@ -186,14 +186,15 @@ host): `MEMORY_ALLOW_ANONYMOUS=1 .venv/Scripts/python -m memory_demo.mcp_server`
 scenarios and unit tests, against baselines without memory and with the official glossary in the prompt, with the
 weak spots and what the tests do not show.
 
-**What gets remembered, measured.** `scripts/eval_capture.py` runs the 43 labelled messages in
+**What gets remembered, measured.** `scripts/eval_capture.py` runs the 51 labelled messages in
 `evals/capture_cases.json` (definitions, and things that must not be saved: standing wishes, work facts, plain
 and one-off questions, hypotheticals, other people's views and plans, small talk, likes and opinions, secrets,
-patient data, jokes) through the real extractor and memory rules, several times each, and through Mem0's default
+patient data, jokes, queries given as definitions; and restatements and corrections of a meaning memory already
+holds) through the real extractor and memory rules, several times each, and through Mem0's default
 extraction prompt for comparison (`--extraction structured` runs our rules as one structured tool call instead of
 Mem0's extraction phase). It writes `evals/capture_last_run.md`. Results: `evals/REPORT.md`.
-The messages were written by the same person who wrote the prompt, so a sample of real AskFST questions is the next
-test.
+43 of the messages were written by the same person who wrote the prompt; 8 come from a colleague's test of the
+deployed app in AskFST (ask-fst-dev, Dec 2026), and a larger sample of real AskFST questions is the next test.
 
 **Merging, measured.** `scripts/eval_merge.py` runs the 37 labelled cases in `evals/merge_cases.json` (a meaning
 in memory, some with the term's other meanings, and a meaning a user just stated: reworded, written differently,

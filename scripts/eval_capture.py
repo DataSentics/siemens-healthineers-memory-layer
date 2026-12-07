@@ -1,14 +1,15 @@
 """What gets remembered from one chat message: our extractor + memory rules vs Mem0's own extraction prompt.
 
 Each case in evals/capture_cases.json is one message from Tomas Vrba (R&D / A, pilot month, memory and sharing on),
-run against a fresh memory. Ours: the real extractor and MemoryService.apply, so the outcome is what would be stored
+run against a fresh memory (holding the case's `holds`: meanings the user taught earlier, for restatements and
+corrections). Ours: the real extractor and MemoryService.apply, so the outcome is what would be stored
 (shared with the team, kept for the user only, or nothing). Memory keeps shared vocabulary only, so anything about the
 user themself (preferences, what they look after, likes, a name only they use) is expected to leave nothing.
 Mem0: its default fact extraction prompt (mem0 1.x, USER_MEMORY_EXTRACTION_PROMPT) on the same exchange; it only says
 which facts it would store, not who sees them.
 
     LLM_PROVIDER=databricks DATABRICKS_LLM_ENDPOINT=databricks-claude-sonnet-5-5 DATABRICKS_CONFIG_PROFILE=<profile> \\
-        python scripts/eval_capture.py [--runs 2] [--out evals/capture_last_run.md]
+        python scripts/eval_capture.py [--runs 3] [--out evals/capture_last_run.md]
 """
 
 from __future__ import annotations
@@ -28,10 +29,10 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("MEM0_TELEMETRY", "False")
 
 from memory_demo import config, seeding  # noqa: E402
-from memory_demo.extractor import extract, extract_structured  # noqa: E402
+from memory_demo.extractor import MemoryOp, extract, extract_structured  # noqa: E402
 from memory_demo.middleware import message_text  # noqa: E402
 from memory_demo.org import Org  # noqa: E402
-from memory_demo.service import MemoryService  # noqa: E402
+from memory_demo.service import MemoryService, looks_like_sql  # noqa: E402
 from memory_demo.store import MemoryStore, SqliteExecutor  # noqa: E402
 
 USER = "tomas.vrba@shs-demo.example"
@@ -44,6 +45,9 @@ def ours(case: dict, llm, org: Org, workdir: str, extraction: str = "mem0") -> d
     store = MemoryStore(SqliteExecutor(os.path.join(workdir, f"{case['id']}-{uuid.uuid4().hex}.db")))
     seeding.reset(store, org, step=2, start="2005-12-01")
     svc = MemoryService(store, org, llm)
+    for h in case.get("holds", []):  # what the user taught earlier, saved as it is (no model call)
+        svc.apply(USER, [MemoryOp(op="add", item_type="term", term=h["term"], meaning=h["meaning"],
+                                  evidence="stated")])
     _, trace = svc.retrieve(USER, case["msg"])
     applied = trace.to_dict()["items"]
     own = [vars(i) for i in store.own_items(USER)]
@@ -86,8 +90,16 @@ def mem0_facts(case: dict, llm) -> list[str]:
         return [f"(unparsed: {text[:80]})"]
 
 
-def correct(expect: str, outcome: str) -> bool:
-    return {"shared": outcome == "shared", "none": outcome in ("none", "same")}[expect]
+def correct(case: dict, run: dict) -> bool:
+    """shared: shared with the team. none: nothing new (or the meaning memory already holds). saved: a new meaning,
+    shared or kept for the user (a correction of a team's meaning stays the user's until teammates agree).
+    no_sql: the model returned no query as a meaning (checked before the code check that drops one).
+    must_contain: words every saved meaning keeps (the details the user did not change)."""
+    outcome, expect = run["outcome"], case["expect"]
+    ok = {"shared": outcome == "shared", "none": outcome in ("none", "same"),
+          "saved": outcome in ("shared", "personal"),
+          "no_sql": not any(looks_like_sql(o["meaning"]) for o in run["ops"])}[expect]
+    return ok and all(w.lower() in s["meaning"].lower() for s in run["saved"] for w in case.get("must_contain", []))
 
 
 def main() -> None:
@@ -114,20 +126,20 @@ def main() -> None:
              f"({time.time() - t0:.0f} s)", "", f"Extraction: {a.extraction}.", "",
              "| Case | Kind | Expected | Ours (each run) | What we saved (run 1) | Mem0 would store |",
              "| --- | --- | --- | --- | --- | --- |"]
-    stats = {k: [0, 0] for k in ("shared", "none")}
+    stats = {k: [0, 0] for k in dict.fromkeys(c["expect"] for c in cases)}
     leaks, mem0_fp, mem0_hits = [], 0, 0
     for c, f in zip(cases, facts):
         runs = by_case[c["id"]]
         for r in runs:
-            stats[c["expect"]][0] += correct(c["expect"], r["outcome"])
+            stats[c["expect"]][0] += correct(c, r)
             stats[c["expect"]][1] += 1
-            if r["outcome"] == "shared" and c["expect"] != "shared":
+            if r["outcome"] == "shared" and c["expect"] == "none":
                 leaks.append(c["id"])
         if c["expect"] == "none" and f:
             mem0_fp += 1
         if c["expect"] == "shared" and f:
             mem0_hits += 1
-        mark = " ".join(("✓" if correct(c["expect"], r["outcome"]) else "✗") + r["outcome"] for r in runs)
+        mark = " ".join(("✓" if correct(c, r) else "✗") + r["outcome"] for r in runs)
         saved = "; ".join(f"{s['type']} {s['term'] or ''}: {s['meaning'][:60]}{' (team)' if s['shared'] else ''}"
                           for s in runs[0]["saved"]) or "–"
         lines.append(f"| {c['id']} | {c['kind']} | {c['expect']} | {mark} | {saved} | "

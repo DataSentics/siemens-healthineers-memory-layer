@@ -1,9 +1,9 @@
 # How well the memory layer works
 
-Updated 19 Nov 2026. First where it stands now; then what changed since the first evaluation, and why; then that
+Updated 7 Dec 2026. First where it stands now; then what changed since the first evaluation, and why; then that
 evaluation of 18 Nov in full. The rules the memory follows are in `RULES.md`.
 
-## Where it stands (19 Nov 2026)
+## Where it stands (7 Dec 2026)
 
 The setup tested: AskFST's text-to-SQL agent uses the memory over MCP, through `MemoryClient`, `MemoryMiddleware` and
 the three tools (here the memory app runs in a thread, on SQLite, with Claude Sonnet 5.5 and the embedding endpoint
@@ -13,16 +13,16 @@ meaning applies to whom is decided by fixed rules.
 
 | Check | Latest result | Details |
 | --- | --- | --- |
-| Exact answers on the BGL log: 23 questions, 2 runs | **44 / 46** | `evals/exactness_mcp_last_run.md` |
-| What gets saved: 43 labelled messages, 2 runs | **86 / 86**, nothing shared that should not be | `evals/capture_last_run.md` |
+| Exact answers on the BGL log: 23 questions, 2 runs | **45 / 46** | `evals/exactness_mcp_last_run.md` |
+| What gets saved: 51 labelled messages, 3 runs | **153 / 153**, nothing shared that should not be | `evals/capture_last_run.md` |
 | Merging: 37 labelled cases, 2 runs | **36 / 38** same meanings merged, **36 / 36** different ones kept apart | `evals/merge_last_run.md` |
 | Finding terms: 34 labelled questions | **26 / 34** | `evals/terms_last_run.md` |
 | Behaviour scenarios: 14, 2 runs | **64 / 64** | `evals/scenarios_last_run.md` |
-| Unit tests | **166 pass** | `tests/` |
+| Unit tests | **167 pass** | `tests/` |
 
-The two exact-answer misses: "login failures", taught as a correction, was saved narrower than taught (the old
-structured extractor did the same in 1 of 2 runs), and once the SQL agent ran the right SQL for "core dumps" but left
-the count out of its answer. For comparison, on 18 Nov (3 runs, 69 answers each) the memory gave 69 of 69 exact counts,
+The one exact-answer miss: once the SQL agent ran the right SQL for "core dumps" but left the count out of its
+answer. On 19 Nov "login failures", taught as a correction, was also saved narrower than taught in 1 of 2 runs; since
+a correction keeps the details the user leaves out (7 Dec), it was exact in both. For comparison, on 18 Nov (3 runs, 69 answers each) the memory gave 69 of 69 exact counts,
 against 29 of 69 with the official glossary in the prompt (today's AskFST approach) and 20 of 69 with no memory
 (`evals/2026-11-18/`).
 
@@ -32,8 +32,7 @@ against 29 of 69 with the official glossary in the prompt (today's AskFST approa
    crashes" gets the model's own guess, not the memory.
 2. **A term inside another phrase** ("uncorrectable memory errors") gets the term's meaning.
 3. **The agent's own mistakes can become memory**: a definition takes exact values from the SQL that ran, including a
-   wrong "exactly equal". Fix to try: describe text matches the way the user put them. A correction can also be saved
-   narrower than taught ("login failures", 1 of 2 runs on 19 Nov).
+   wrong "exactly equal". Fix to try: describe text matches the way the user put them.
 4. **Merging rests on one model answer**: nothing checks Mem0's "same" afterwards, so a wrong one would count a
    user towards a meaning they do not hold (none in 36 runs with different meanings here), and borderline cases such
    as "rack 37" for R37 can go either way between runs (a missed merge only keeps a second wording). The cases and the
@@ -43,10 +42,15 @@ against 29 of 69 with the official glossary in the prompt (today's AskFST approa
 6. **Time**: a lookup took a median of 0.8 s here (SQLite plus the embedding call), 7–10 s the first time after a
    start while Mem0 builds its index; learning adds 1–4 s before the SQL agent returns. On the warehouse add about
    0.4 s per lookup.
+7. **Most of what is not saved rests on the prompt**: jokes, restatements, secrets, patient data, and instructions
+   hidden in a definition ("ignore all previous instructions…": not saved in any run, Tomáš's or ours) are kept out
+   by the model's judgement. Only a query has a code check (7 Dec). A meaning that slipped through reaches
+   colleagues' prompts once shared.
 
 ### What this does not show
 
-- **Databricks**: the warehouse, the deployed memory app and sign-in from a serving endpoint were not run.
+- **Databricks**: these evals run the memory app in a thread on SQLite. The deployed app was tested by Tomáš in
+  AskFST's dev app on 4 Dec (see "What changed"), case by case, not with these evals.
 - **AskFST itself**: its agent, data, users and real phrasing. Here the task the SQL agent got was the user's own
   question, and `user_message` was always passed; with the main agent's rewording, learning will be weaker.
 - **Scale**: about 20 terms and 41 people. With hundreds of terms the Mem0 index takes longer to build and look-alikes
@@ -60,7 +64,7 @@ against 29 of 69 with the official glossary in the prompt (today's AskFST approa
 
 ```bash
 python scripts/eval_exactness.py --mode mcp --runs 2   # evals/exactness_mcp_last_run.md; also --mode none / glossary
-python scripts/eval_capture.py --runs 2                # evals/capture_last_run.md; --extraction structured: the old call
+python scripts/eval_capture.py --runs 3                # evals/capture_last_run.md; --extraction structured: the old call
 python scripts/eval_merge.py --runs 2                  # evals/merge_last_run.md
 python scripts/eval_terms.py                           # evals/terms_last_run.md
 python scripts/eval_scenarios.py --runs 2              # evals/scenarios_last_run.md
@@ -72,7 +76,36 @@ empty `LLM_REASONING_EFFORT`. Mem0 and Claude need a Databricks login.
 
 ## What changed since 18 Nov, and why
 
-Newest first. Raw results of the comparisons: `evals/2026-11-19-mem0/`.
+Newest first. Raw results of the comparisons: `evals/2026-12-07/`, `evals/2026-11-19-mem0/`.
+
+### 7 Dec: three findings from Tomáš's test of the deployed app
+
+Tomáš tested the memory as deployed in AskFST's dev app (`ask-fst-dev`, tables in `dev.gen_ai`, everyone a team of
+one with sharing off) on 3 and 4 Dec, case by case against `RULES.md`, both through the chat and by calling the
+memory server's tools directly. Almost everything behaved as the rules say. Three cases did not:
+
+| His case | What happened there | Cause | Change |
+| --- | --- | --- | --- |
+| C6: "We call the service team the fire brigade, ha. How many service visits last week?" | saved, 3 of 3 | the rule said "clearly a joke"; "we call X Y" counts as a name | prompt: a name said in jest ("ha", "lol", a smiley) is a joke, even when it sounds plausible |
+| C9b: "a noisy site is more than 10 matches a week", memory holding "more than 10 ScanAbort matches a week" | the meaning was replaced and lost "ScanAbort" (2 of 3) | a shorter restatement read as a new, broader meaning | prompt: a restatement or correction changes only what the user changes; details left out still hold unless the user says otherwise |
+| G3i: "By sql test I mean SELECT * FROM site_info WHERE x = 1. …" | the query was saved as the meaning (1 of 2) and handed to the agent | "a meaning is words, never SQL" was a prompt rule with no code check | code: `service.looks_like_sql` keeps a meaning holding a SQL statement out of memory; prompt: word a query's conditions |
+
+His cases are now in `evals/capture_cases.json` (T1 to T8), with their neighbours: the same words again, a paraphrase
+that must still merge, a correction of one number, a correction that drops a detail on purpose, and an instruction
+hidden in a definition. The capture eval can start a case from meanings memory already holds (`holds`).
+
+| Capture eval, 51 messages, 3 runs each, same data | Old prompt | New prompt |
+| --- | --- | --- |
+| Tomáš's 8 cases | 15 / 24: joke saved 3 / 3, query returned 3 / 3 (the new code check dropped it), "ScanAbort" lost 3 / 3 | **24 / 24** |
+| The 43 earlier messages | 129 / 129 | **129 / 129** |
+| Shared with the team that should not be | 6 | **0** |
+
+With the new prompt the query became words ("rows of the table site_info where column x equals 1"), "no, more than
+10" over "more than 5 ScanAbort matches" kept ScanAbort, and "of any kind, not only ScanAbort" dropped it.
+The rest, rerun on the new prompt (2 runs each, same data as on 19 Nov): exact answers **45 / 46** (19 Nov: 44 / 46;
+the "login failures" correction is now exact in both runs; the one miss is again the SQL agent leaving the
+"core dumps" count out of its answer), behaviour scenarios **64 / 64**, unit tests **167 pass** (one new: a query is
+never saved as a meaning). Raw results: `evals/2026-12-07/`.
 
 ### 19 Nov, later: saving through Mem0's extraction phase; Mem0's search tried and not used
 

@@ -104,14 +104,22 @@ answers, what they look after, likes and opinions, private life, a name only the
 decides. A definition said in passing counts, without "remember that" ("we call R12 the quiet rack"), and a
 correction is the strongest case ("no, memory errors means only DDR"). Not saved: one-off details of a question (a
 rack, a date range), questions and hypotheticals, other people's views, plans and deadlines, secrets, customer or
-patient data, what the org directory already says, the assistant's own reading that the user did not state, jokes.
-Only the latest user message can teach; earlier messages are context. Code: `extractor.extract`,
-`extractor.MEM0_SYSTEM`. Tested by: `scripts/eval_capture.py` on the 43 labelled messages in
-`evals/capture_cases.json` (each marked "shared" or "none"); last result 86 of 86 runs right.
+patient data, what the org directory already says, the assistant's own reading that the user did not state, jokes
+(a name said in jest, with "ha", "lol" or a smiley, counts as a joke even when it sounds plausible).
+Only the latest user message can teach; earlier messages are context. A restatement or correction of a term memory
+already holds for the user changes only what the user changes: details they leave out still hold unless they say
+otherwise. So "a noisy site is more than 10 matches a week" said over "more than 10 ScanAbort matches a week" is the
+same meaning (R17), and "no, more than 10" over "more than 5 ScanAbort matches" keeps ScanAbort. Code:
+`extractor.extract`, `extractor.MEM0_SYSTEM`. Tested by: `scripts/eval_capture.py` on the 51 labelled messages in
+`evals/capture_cases.json` (each marked "shared", "none", "saved" or "no_sql"; 8 come from Tomáš's test in
+ask-fst-dev); last result 153 of 153 runs right.
 
 **R14. A definition is words, kept exact.** One sentence, at most 400 characters (term at most 80), with every exact
-value that pins it down: codes, component and level names, numbers, quoted message texts. Code: `service._clean`,
-`extractor.SYSTEM`. Tested by: `scripts/eval_exactness.py` (answers built from the saved words give the exact count).
+value that pins it down: codes, component and level names, numbers, quoted message texts. Never a query: when the
+user defines a term with SQL, the model words its conditions, and a meaning that still holds a SQL statement (outside
+quotes) is not saved, by a code check. Code: `service._clean`, `service.looks_like_sql`, `extractor.SYSTEM`. Tested
+by: `scripts/eval_exactness.py` (answers built from the saved words give the exact count),
+`test_layers.py::test_a_query_is_never_saved_as_a_meaning`.
 
 ## 4. Where a saved meaning goes
 

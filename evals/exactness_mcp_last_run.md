@@ -1,11 +1,11 @@
 # Exactness: mcp, 2 run(s)
 
-6.5 min. Model from `.env`; Mem0 embeddings: `databricks-gte-large-en`.
+6.3 min. Model from `.env`; Mem0 embeddings: `databricks-gte-large-en`.
 
 - Seeded meanings: **33 / 34** answers exact
-- Taught in conversation: **11 / 12** answers exact
-- All: **44 / 46**
-- Memory lookup inside the turn: median 835 ms, max 4831 ms
+- Taught in conversation: **12 / 12** answers exact
+- All: **45 / 46**
+- Memory lookup inside the turn: median 826 ms, max 5486 ms
 
 | Question | Exact in runs |
 | --- | --- |
@@ -28,7 +28,7 @@
 | seeded: lukas.brandt: How many RAM problems were there in December 2005? | 2 / 2 |
 | taught: lukas.brandt: How many events did the quiet rack have in December 2005? | 2 / 2 |
 | taught: petra.lind: How many alignment exceptions were there in total? | 2 / 2 |
-| taught: petra.lind: How many login failures were there in December 2005? | 1 / 2 |
+| taught: petra.lind: How many login failures were there in December 2005? | 2 / 2 |
 | taught: jana.kral: How many cache parity errors were there in November 2005? | 2 / 2 |
 | taught: tomas.vrba: How many memory errors were there in December 2005? | 2 / 2 |
 | taught: petra.lind: How many memory errors were there in October 2005? | 2 / 2 |

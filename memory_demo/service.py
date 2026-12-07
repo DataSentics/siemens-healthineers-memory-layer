@@ -7,6 +7,7 @@ share one memory (FR18).
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from dataclasses import asdict
@@ -540,14 +541,38 @@ def _one_line(text: str, limit: int) -> str:
     return " ".join(text.split())[:limit].rstrip()
 
 
+# A whole SQL statement: SELECT * / DISTINCT / COUNT(, SELECT … FROM <table> WHERE|JOIN|GROUP BY|ORDER BY|LIMIT,
+# SELECT cols FROM a_table, or a statement that writes. Plain English ("operators select a protocol from the
+# menu") does not match.
+SQL_STATEMENT = re.compile(
+    r"\bselect\s+(?:\*|distinct\b|count\s*\()"
+    r"|\bselect\b.{0,200}?\bfrom\s+\S+\s+(?:where|join|group\s+by|order\s+by|limit)\b"
+    r"|\bselect\s+[\w.,\s]+?\s+from\s+\w+(?:_\w+|\.\w+)"
+    r"|\binsert\s+into\s+[\w.]+\s*(?:\(|values\b|select\b)|\bupdate\s+[\w.]+\s+set\s+\w+\s*="
+    r"|\bdelete\s+from\s+[\w.]+\s*(?:where\b|;|$)|\bmerge\s+into\s+[\w.]+\s+using\b"
+    r"|\b(?:alter|truncate|drop)\s+table\b|\bdrop\s+(?:view|schema|database)\b"
+    r"|\bcreate\s+(?:or\s+replace\s+)?(?:table|view)\b",
+    re.IGNORECASE | re.DOTALL)
+
+
+def looks_like_sql(text: str) -> bool:
+    """True when the text holds a SQL statement outside quotes (a quoted message text may contain anything)."""
+    return bool(SQL_STATEMENT.search(consolidate.QUOTED.sub(" ", text or "")))
+
+
 def _clean(op: MemoryOp) -> MemoryOp | None:
     """What a user teaches is put into prompts (their own and their colleagues'), so it is stored as one bounded line
-    of text. None when there is no usable term or meaning."""
+    of text. None when there is no usable term or meaning, or when the meaning is a query: a definition is words
+    (R14), and a stored query would reach colleagues' agents as if it were a definition. The extractor is told to
+    word a query's conditions; this catches what it returns anyway."""
     if op.op == "withdraw":
         return op
     meaning = _one_line(op.meaning or "", MAX_MEANING)
     term = _one_line(op.term, MAX_TERM) if op.term is not None else None
     if not meaning or not consolidate.words(term or ""):
+        return None
+    if looks_like_sql(meaning):
+        log.info("not saved: the meaning of %r is a query", term)
         return None
     return op.model_copy(update={"term": term, "meaning": meaning})
 

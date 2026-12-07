@@ -14,7 +14,7 @@ from memory_demo import consolidate, resolver, seeding
 from memory_demo.extractor import MemoryOp, parse
 from memory_demo.models import MemoryItem
 from memory_demo.org import Directory, Org, new_team
-from memory_demo.service import MemoryService
+from memory_demo.service import MemoryService, looks_like_sql
 from memory_demo.store import MemoryStore, SqliteExecutor
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -296,6 +296,20 @@ def test_only_vocabulary_is_saved_or_read(svc):
                                                                          ("fact", "on call for the I/O nodes"))])
     assert set(used(svc, TOMAS, "memory errors last month")) == {"memory errors"}
     assert all(r["type"] in ("term", "relation") for rows in svc.view(TOMAS).values() for r in rows)
+
+
+def test_a_query_is_never_saved_as_a_meaning(svc):
+    """R14: a definition is words. A query the extractor returns anyway is dropped in code (seen in ask-fst-dev on
+    4 Dec 2026: "the query SELECT * FROM site_info WHERE x = 1" was saved and handed to the agent)."""
+    queries = ["the query SELECT * FROM site_info WHERE x = 1", "select site_id from site_info",
+               "SELECT count(*) FROM events", "sites listed by select s from dev.gen_ai.sites where ok = 1",
+               "DROP TABLE memory_items", "delete from events where 1 = 1", "update events set level = 'FATAL'"]
+    words = ["operators select a protocol from the menu", "technicians select scans from presets.",
+             "messages starting with 'select * from x where y'", "we update the set of rules",
+             "users delete from the archive", "rows of site_info whose x is 1"]
+    assert all(looks_like_sql(q) for q in queries) and not any(looks_like_sql(w) for w in words)
+    assert svc.apply(TOMAS, [term_op("sql test", queries[0])]) == []
+    assert [w.op for w in svc.apply(TOMAS, [term_op("quoted test", words[2])])] == ["add", "team"]
 
 
 def test_the_extractor_answer_survives_bad_ops():

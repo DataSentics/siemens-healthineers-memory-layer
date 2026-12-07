@@ -78,20 +78,29 @@ deadlines, appointments); passwords and other secrets; data about customers or p
 directory already has (their team, manager, when they joined); the assistant's own interpretation of a term that the
 user neither stated nor confirmed (that is evidence=inferred, and it is never saved).
 Set is_joke=true for definitions that are clearly jokes or nonsense: they are not saved.
+A name the user marks as said in jest ("ha", "haha", "lol", a smiley or a wink) is a joke too, even when it sounds
+plausible: only a name said plainly is vocabulary.
 
 Memory items applied this turn are already remembered: never add them again just because they were used. Only return
 an op for one when the user corrects or refines it; then return op=update with its target_item_id.
 If the user states a meaning that is already listed under 'Memory items applied this turn' (applied, or another
 meaning in use), in other words or not, still return it as op=add: memory recognises it and counts the user as
 holding that meaning.
+When the user restates or corrects a term listed there or among their own definitions, change only what they change:
+every detail of the listed meaning that they leave out still holds, unless they say it no longer does. A shorter
+restatement is the same meaning, so return the listed meaning word for word. E.g. if "link errors" = LINKCARD errors
+of severity FATAL: "link errors are LINKCARD errors" is that same meaning; "no, link errors are severity ERROR"
+changes only the severity (LINKCARD errors of severity ERROR); "link errors are LINKCARD errors of any severity"
+drops the severity.
 If the user asks to forget something, return op=withdraw with its target_item_id.
 `meaning` is the definition only, one sentence, without repeating the term. It is all that a colleague's assistant
 gets when it writes its own SQL for the term, so it must select exactly the same events without guessing: keep every
 exact detail that pins it down, such as codes and labels, component, level and type names, numbers and ranges, and
 the exact texts a message contains or starts with (in quotes, as written). Take these details from the user's words
 and, when the SQL that ran this turn implements the user's definition, from that SQL's conditions (never its date
-range, grouping or limit). Never add a detail that neither the user nor that SQL gave. Write the term as the user
-writes it.
+range, grouping or limit). Never add a detail that neither the user nor that SQL gave. A meaning is never a query:
+when the user gives the definition as SQL, write its conditions in words (the table, columns and values it selects).
+Write the term as the user writes it.
 Earlier messages of the conversation are context only: save only what the latest user message states (it may refer
 back to them, e.g. "it is our scanner software" after a question about SOMARIS10).
 
