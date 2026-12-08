@@ -34,7 +34,7 @@ Results: [`evals/REPORT.md`](evals/REPORT.md).
 | `memory_demo/ontology.py` | Ontology built from the data, no human review (A9): rack → midplane → node card → card, alert families by component, example messages. Summary in the SQL prompt plus a `describe_bgl_entity` tool |
 | `memory_demo/store.py` | Tables `memory_items`, `memory_signals`, `casebook`, `org_people`; same SQL on SQLite and a Databricks SQL warehouse |
 | `seed/` | Mocked org chart (41 fictional people, emails on `shs-demo.example`; loaded into the directory table once), gold glossary, the pilot month of teams and departments |
-| `app.py` | Streamlit demo: chat, memory drop-down, "I remembered" notice with undo, memory viewer, internal signals page |
+| `app.py` | Streamlit demo: chat with examples to try, memory drop-down, "I remembered" notice with undo, memory viewer, internal signals page, latest evaluation results |
 | `scripts/` | Local SQLite ingest, Parquet export, Databricks setup, org generator, ontology builder, evals; for the memory app: `stage_memory_app.py` (its deploy folder) and `pilot_admin.py` (people and consent for a pilot) |
 | `deploy/mcp/app.yaml` | The memory app's Databricks App definition (steps: `integration_shs.md`, "Deploying it") |
 | `example.env` | Settings template: copy to `.env` |

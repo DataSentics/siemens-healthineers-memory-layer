@@ -208,3 +208,28 @@ def test_switching_users_twice_in_a_row_keeps_each_choice(tmp_path, monkeypatch)
         user.select(next(o for o in user.options if o.startswith(name))).run()
         assert not at.exception
         assert at.sidebar.caption[0].value.startswith(name.lower()), (name, at.sidebar.caption[0].value)
+
+
+def test_things_to_try_asks_the_example_and_results_show_the_report(tmp_path, monkeypatch):
+    """An example from Things to try is asked like a typed question; a turn that saves nothing says so; the Results
+    tab shows the latest evaluation from evals/REPORT.md."""
+    con = sqlite3.connect(tmp_path / "bgl.db")
+    con.execute("CREATE TABLE bgl_events (event_id INTEGER, message TEXT)")
+    con.commit()
+    monkeypatch.setenv("SQLITE_DATA", str(tmp_path / "bgl.db"))
+    monkeypatch.setenv("SQLITE_MEMORY", str(tmp_path / "mem.db"))
+    for f in (config.llm, config.data_db, config.memory_store, config.org):
+        f.cache_clear()
+    monkeypatch.setattr(config, "llm", lambda: FakeModel(messages=iter([AIMessage(content="12 events.")])))
+    monkeypatch.setattr(service, "extract", lambda *a, **k: MemoryOps())  # the joke: nothing to remember
+    import streamlit as st
+    st.cache_resource.clear()
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    next(b for b in at.button if b.label == "Save").click().run()  # consent: remember and share
+    joke = next(b for b in at.button if b.key == "try-2-0")
+    joke.click().run()
+    assert not at.exception
+    assert any("sleepy rack, haha" in m.value for m in at.chat_message[0].markdown)
+    assert any("12 events." in m.value for m in at.chat_message[-1].markdown)
+    assert any("Nothing new to remember" in c.value for c in at.caption)
+    assert any("Where it stands" in m.value for m in at.markdown)

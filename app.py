@@ -6,8 +6,10 @@
 from __future__ import annotations
 
 import html
+import re
 from collections import defaultdict
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -25,6 +27,28 @@ SCOPE_NAMES = {"personal": "Personal", "team": "Your team", "department": "Your 
                "gold": "Official glossary", "other": "Other departments"}
 AGENT_MODES = {"multi": "Supervisor with casebook", "single": "Single SQL agent"}
 AVATARS = {"user": ":material/person:", "assistant": ":material/query_stats:"}
+REPORT = Path(__file__).parent / "evals" / "REPORT.md"
+
+# Things to try in the chat: each group shows one memory rule, its messages in order (later ones build on earlier).
+TRY = [
+    ("Teach a term in passing, then say it again",
+     "The first is remembered (a new term goes to your team); the second is already in memory.",
+     ["We call rack R12 the quiet rack. How many events did the quiet rack have last month?",
+      "The quiet rack is rack R12."]),
+    ("Correct one detail: the rest still holds",
+     "The correction changes only the rack and keeps FATAL. Saying it again in other words changes nothing.",
+     ["By rack alarms I mean FATAL events on rack R37. How many were there last month?",
+      "No, rack alarms are on rack R38.",
+      "So a rack alarm is a FATAL event on rack R38."]),
+    ("Not saved",
+     "A name said in jest, and anything about you: memory keeps shared vocabulary only.",
+     ["We call rack R20 the sleepy rack, haha. How many events did it have last month?",
+      "I look after racks R30 to R37, so keep answers short. How many FATAL events were there last month?"]),
+    ("A query is saved in words",
+     "A definition is words, never SQL: the conditions are remembered, the query is not.",
+     ["By kernel panics I mean SELECT * FROM bgl_events WHERE level = 'FATAL' AND component = 'KERNEL'. "
+      "How many were there last month?"]),
+]
 
 
 @st.cache_resource
@@ -206,7 +230,8 @@ def save_consent(remember: bool, share: bool) -> None:
 
 chat = ss.chats.setdefault(me.email, [])
 resolver_needed = resolver.needed(org.team_size(me.team, models.today()))
-tab_chat, tab_memory, tab_org, tab_admin, tab_guide = st.tabs(["Chat", "Memory", "Organisation", "Admin", "Guide"])
+tab_chat, tab_memory, tab_org, tab_admin, tab_results, tab_guide = st.tabs(
+    ["Chat", "Memory", "Organisation", "Admin", "Results", "Guide"])
 
 
 # ---- rendering helpers ------------------------------------------------------------------------------------
@@ -427,6 +452,7 @@ def _stream_turn(history, exclude, reply, status, answer_slot, labels) -> None:
                     reply["sql"] += art.get("sql", [])
                     reply["cases"] += art.get("cases", [])
             elif node.endswith("after_agent"):
+                reply["learned"] = True  # the memory call ran, whether or not it saved anything
                 for it in reply["trace"].get("items", []):
                     if rated := (upd.get("memory_relevance") or {}).get(it["item_id"]):
                         it["relevance"], it["relevance_reason"] = rated["level"], rated["reason"]
@@ -454,11 +480,22 @@ with tab_chat:
             st.caption("You can change this any time in the Memory tab.")
     if not chat:
         st.caption("Ask about the Blue Gene/L event log, for example: How many memory errors did we have last "
-                   "month, by rack?")
+                   "month, by rack? Or start with one of the examples below.")
+    with st.expander(":blue[:material/lightbulb:] Things to try", expanded=not chat):
+        for g, (title, expect, prompts) in enumerate(TRY):
+            st.markdown(f"**{title}**  \n:gray[{expect}]")
+            for p, text in enumerate(prompts):
+                c1, c2 = st.columns([5, 1], vertical_alignment="center")
+                c1.markdown(f"{p + 1}. “{text}”" if len(prompts) > 1 else f"“{text}”")
+                if c2.button("Ask", key=f"try-{g}-{p}", type="tertiary", icon=":material/send:"):
+                    ss.queued = {"email": me.email, "text": text}
+                    st.rerun()
     for n, m in enumerate(chat):
         with st.chat_message(m["role"], avatar=AVATARS[m["role"]]):
             if m["role"] == "assistant":
                 render_writes(m.get("writes") or [], n)
+                if m.get("learned") and not m.get("writes") and (my_consent() or {}).get("remember"):
+                    st.caption("Nothing new to remember from this message.")
             st.markdown(m["content"])
             if m["role"] == "assistant":
                 render_trace(m.get("trace") or {}, n, latest=n == len(chat) - 1)
@@ -469,7 +506,11 @@ with tab_chat:
         ss.regen = None
         chat.append(run_turn(regen["exclude"], regen["writes"]))
         st.rerun()
-    if prompt := st.chat_input("Ask a question about the data"):
+    queued = ss.pop("queued", None)
+    prompt = st.chat_input("Ask a question about the data")
+    if not prompt and queued and queued["email"] == me.email:  # an example from Things to try
+        prompt = queued["text"]
+    if prompt:
         chat.append({"role": "user", "content": prompt})
         with st.chat_message("user", avatar=AVATARS["user"]):
             st.markdown(prompt)
@@ -629,6 +670,28 @@ with tab_admin:
         st.caption("No cases yet.")
 
 
+# ---- results: how well it works (from evals/REPORT.md) ----------------------------------------------------
+def report_part(text: str, pattern: str) -> str:
+    """A section of the report, its headings made smaller to fit under the tab."""
+    m = re.search(pattern, text, re.MULTILINE | re.DOTALL)
+    return re.sub(r"^(#{2,3}) ", lambda h: "#" * (len(h.group(1)) + 2) + " ", m.group(0).strip(),
+                  flags=re.MULTILINE) if m else ""
+
+
+with tab_results:
+    report = REPORT.read_text(encoding="utf-8") if REPORT.exists() else ""
+    now = report_part(report, r"^## Where it stands.*?(?=^### How to rerun)")
+    if not now:
+        st.caption("The evaluation report (evals/REPORT.md) is not part of this deployment; see the repository.")
+    else:
+        st.caption("From evals/REPORT.md in the repository: the latest evaluation of the memory layer with the real "
+                   "model. The rules it tests are in RULES.md.")
+        st.markdown(now)
+        if latest := report_part(report, r"^### 7 Dec.*?(?=^### )"):
+            with st.expander("Latest changes: a colleague's test of the deployed app, and a stress test of the fixes"):
+                st.markdown(latest)
+
+
 # ---- guide: how the memory works ------------------------------------------------------------------------
 with tab_guide:
     team_size = org.team_size(me.team, models.today())
@@ -663,22 +726,35 @@ with tab_guide:
     st.markdown("#### What gets remembered")
     st.markdown(
         "You don't have to say *remember that*. When you state what a term means (\"by memory errors I mean only "
-        "DDR errors\", \"we call R37 the noisy rack\"), correct an answer, or state a standing wish (\"keep it "
-        "short\"), the assistant notices and saves it, and the line above the answer shows what was saved, with "
-        "**Undo**. One-off details of a single question are not saved, and neither is the assistant's own guess.\n\n"
-        "Only **definitions** can be shared. Something about your work that changes how you want answers (\"I look "
-        "after racks R30 to R37\", \"LINKCARD alerts are mostly noise\") is saved for you only. Likes and opinions "
-        "that would not change an answer (\"I like SOMARIS10\") are not saved at all, and neither is anything about "
-        "other people, plans and deadlines, passwords, or customer and patient data.")
+        "DDR errors\", \"we call R37 the noisy rack\") or correct an answer, the assistant notices and saves the "
+        "definition, and the line above the answer shows what was saved, with **Undo**. After each answer one model "
+        "call decides this (Mem0's extraction step, with the memory's rules as its prompt).\n\n"
+        "Memory keeps **shared vocabulary only**: definitions of terms and relations that a colleague could use. "
+        "Nothing about you is saved: how you want answers (\"keep it short\"), what you look after (\"racks R30 to "
+        "R37\"), likes and opinions. Neither are one-off details of a single question, hypotheticals, other people's "
+        "views, plans and deadlines, passwords, customer or patient data, the assistant's own guess, or jokes: a name "
+        "said in jest (\"ha\", \"lol\", \";)\") is not vocabulary. A smiley alone does not make it a joke.")
+
+    st.markdown("#### A definition is words, never a query")
+    st.markdown(
+        "A saved meaning is one sentence that keeps every exact value: codes, component and level names, numbers, "
+        "quoted message texts. If you define a term with SQL, its conditions are saved in words; a meaning that "
+        "still holds a SQL statement is not saved at all. The assistant that uses a term writes its own query.")
+
+    st.markdown("#### Restating and correcting")
+    st.markdown(
+        "When you restate or correct a term you already have, only what you change changes: details you leave out "
+        "still hold. \"No, rack alarms are on rack R38\" over \"FATAL events on rack R37\" keeps FATAL. To drop a "
+        "detail, say so (\"rack alarms are events of any level on R38, not only FATAL\").")
 
     st.markdown("#### The same meaning in other words")
     st.markdown(
-        "Before anything is saved it is compared with what memory already holds, as Mem0 does: a different spelling "
-        "of the term (\"SOMARIS 10\", \"memroy errors\"), different capitals, a typo, or the same meaning in other "
-        "words counts as the same, so it is never stored twice. The line above the answer then says **Already in "
-        "memory**. Your wording is matched to the existing one, so colleagues who mean the same thing are counted "
-        "together. A different word for the same thing (\"link issues\" next to \"link card problems\") is a word of "
-        "its own, so your word keeps working.")
+        "Before anything is saved it is compared with what memory already holds (Mem0's update step): a different "
+        "spelling of the term (\"SOMARIS 10\", \"memroy errors\"), different capitals, a typo, or the same meaning in "
+        "other words counts as the same, so it is never stored twice. The line above the answer then says **Already "
+        "in memory**. Exact values must match: R37 is never R38. Your wording is matched to the existing one, so "
+        "colleagues who mean the same thing are counted together. A different word for the same thing (\"link "
+        "issues\" next to \"link card problems\") is a word of its own, so your word keeps working.")
 
     st.markdown("#### Confidence: how much your team agrees, and how recently the meaning was used")
     st.markdown("Two things lower it: colleagues who use another meaning, and months in which nobody used it.")
