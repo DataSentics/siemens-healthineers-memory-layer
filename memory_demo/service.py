@@ -162,14 +162,17 @@ class MemoryService:
             term, same = res.term, res.same
             if target is None and term in applied_by_term:
                 target = self.store.get_item(applied_by_term[term]["item_id"])
+            named = _another_name(viewer, term, known)
             with self._writing(viewer.department, term):
-                writes += self._teach(viewer, op, term, same, target, mates, bool(consent.get("share")))
+                writes += self._teach(viewer, op, term, same, target, mates, bool(consent.get("share")), named)
         return writes
 
     def _teach(self, viewer: Person, op: MemoryOp, term: str, same: MemoryItem | None, target: MemoryItem | None,
-               mates: list[str], shares: bool) -> list[MemoryWrite]:
+               mates: list[str], shares: bool, named: bool = False) -> list[MemoryWrite]:
         """Store what the user said `term` means, given what memory holds right now. Runs under the term's lock.
-        `same`: an existing item that already has this meaning, as found before the lock was taken."""
+        `same`: an existing item that already has this meaning, as found before the lock was taken.
+        `named`: `term` is also another name of a term the user's team, department or the official glossary defines,
+        so it is not new: the user's meaning stays theirs until enough teammates use it (`_update_team`)."""
         state = self._state(viewer, term, mates)
         if same is None and state is not None:  # someone may have saved this very meaning a moment ago
             said = MemoryItem(item_type=op.item_type, term=term, meaning=op.meaning, owner_email=None,
@@ -198,7 +201,7 @@ class MemoryService:
         writes = [write]
         if not shares:  # the user's share switch: their definitions stay theirs
             return writes
-        if state is None or state.shared is None:  # a new term: nothing to disagree with, so the team gets it
+        if (state is None or state.shared is None) and not named:  # a new term: nothing to disagree with
             writes += self._share_new_term(viewer, item)
         elif team := self._update_team(viewer, term, mates):
             writes.append(team)
@@ -527,6 +530,17 @@ def _visible(viewer: Person, item: MemoryItem, mates: set[str], sharing: set[str
     if item.origin == "team":
         return item.owner_team == viewer.team
     return True
+
+
+def _another_name(viewer: Person, term: str, known: list[MemoryItem]) -> bool:
+    """Is `term` an alias of another term that has a shared meaning for this user (their team's, their department's
+    or the official one)? An alias that only spells that term's name another way does not count."""
+    key = consolidate.compact(term)
+    return any(k.term != term and not consolidate.same_term(term, k.term)
+               and any(consolidate.compact(a) == key for a in k.aliases)
+               and (k.origin == "gold" or (k.origin == "team" and k.owner_team == viewer.team)
+                    or (k.origin == "department" and k.owner_department == viewer.department))
+               for k in known)
 
 
 def _replaces(target: MemoryItem | None, viewer: Person, term: str) -> bool:

@@ -27,14 +27,19 @@ import math
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
+from functools import lru_cache
 
-from .consolidate import same_meaning
+from .consolidate import WORD, compact, same_meaning
 from .models import Alternative, MemoryItem, UsedItem
 from .org import Person
 
 WARN_BELOW = 0.6  # K9: confidence under this shows a warning instead of a note
 MIN_CONFIDENCE = 0.05
 DECAY_MONTHS = 6  # a personal, team or department meaning unused this long is no longer applied
+LINK_DEPTH = 2  # terms used in an applied meaning are applied too, and the terms used in theirs
+# Only the vocabulary people coined is brought along. Official names are plain descriptions ("io nodes", "fatal
+# events"), so in a meaning "between compute and I/O nodes" describes nodes; it does not ask for card type IO.
+LINKED = ("personal", "team", "department")
 
 
 def months_unused(item: MemoryItem, today: str) -> int:
@@ -209,9 +214,47 @@ def _pattern(keys: list[str]) -> re.Pattern | None:
     return re.compile(r"(?<![\w-])(?:" + "|".join(sorted(variants, key=len, reverse=True)) + r")(?:e?s)?(?![\w-])")
 
 
+@lru_cache(maxsize=4096)
+def _compiled(keys: tuple[str, ...]) -> re.Pattern | None:
+    return _pattern(list(keys))
+
+
 def mentions(item: MemoryItem, question: str) -> bool:
-    p = _pattern([item.term, *item.aliases])
+    p = _compiled((item.term, *item.aliases))
     return bool(p and p.search(question.lower()))
+
+
+def _found(items: list[MemoryItem], text: str, codes: bool = True) -> set[str]:
+    """The names (terms and aliases) of `items` that `text` mentions. With `codes=False` a mention that carries a code
+    in capitals does not count: in a meaning, "FATAL events" is the level FATAL, not the official term "fatal events"."""
+    low = text.lower()
+    out = set()
+    for key in {k for i in items for k in (i.term, *i.aliases) if k}:
+        p = _compiled((key,))
+        for m in p.finditer(low) if p else ():
+            if codes or len(low) != len(text) or not any(
+                    len(w) >= 2 and w.isupper() for w in WORD.findall(text[m.start():m.end()])):
+                out.add(key)
+                break
+    return out
+
+
+def _names_first(used: list[UsedItem], found_by: dict[str, set[str]], others: list[UsedItem] = ()) -> list[UsedItem]:
+    """A term's own name comes before another term's alias: a term found only through aliases that are the names of
+    other applied terms is left out. Once "link errors" is a term of the user's own, the department's "comms errors"
+    (alias "link errors") does not apply to it as well."""
+    names = {compact(u.term) for u in [*used, *others] if u.term and u.scope != "unresolved"}
+
+    def by_alias_only(u: UsedItem) -> bool:
+        keys = {compact(k) for k in found_by.get(u.term, ())}
+        return bool(keys) and compact(u.term) not in keys and keys <= names
+
+    return [u for u in used if not by_alias_only(u)]
+
+
+def _group(st: TermState) -> list[MemoryItem]:
+    return ([i for i in (st.mine, st.team, st.department, st.gold) if i] + list(st.others.values())
+            + [i for g in st.variants.values() for i in g])
 
 
 def resolve(
@@ -229,42 +272,40 @@ def resolve(
     """`candidates`: the viewer's own items, gold, every team's and department's shared meanings and teammates' own
     terms. `sharing`: teammates who agreed to share their own meanings (None: everyone).
     `matches`: terms found by meaning or spelling (semantic.Match per term), on top of exact wording.
-    `teammates`: the viewer's team from the org directory (None: the team stored on each item)."""
+    `teammates`: the viewer's team from the org directory (None: the team stored on each item).
+
+    Terms that the applied meanings use are applied too, found by their exact wording (`LINK_DEPTH` steps): "hot
+    rack" = a rack with at least three hot nodes brings "hot node" along, so the agent does not guess it. Only
+    personal, team and department terms (`LINKED`), and not where the meaning writes a code ("FATAL events")."""
     from .models import today as demo_today
 
     today = today or demo_today()
-    used: list[UsedItem] = []
     flagged = untrustworthy_terms(candidates, departments)
     need = needed(team_size)
-    for term, st in term_states(viewer, candidates, today, sharing, teammates).items():
-        group = ([i for i in (st.mine, st.team, st.department, st.gold) if i] + list(st.others.values())
-                 + [i for g in st.variants.values() for i in g])
-        fuzzy = None
-        if not any(mentions(i, question) for i in group):
-            fuzzy = (matches or {}).get(term)
-            if fuzzy is None:
-                continue
+    states = term_states(viewer, candidates, today, sharing, teammates)
+
+    def use(term: str, st: TermState, fuzzy=None, via: str | None = None) -> UsedItem | None:
+        matched_by, wording = (fuzzy.describe(), fuzzy.wording) if fuzzy else (None, None)
+        if via:
+            matched_by = f"used in the meaning of “{via}”"
         if st.mine:
             item = _own(st.mine, f"interpreted “{term}” as {st.mine.meaning}", "Your own definition; it comes first.")
             item.alternatives = alternatives(st, flagged, applied=st.mine, colleagues=False)
             item.months_unused = months_unused(st.mine, today)
-            if fuzzy:
-                item.matched_by, item.user_wording = fuzzy.describe(), fuzzy.wording
+            item.matched_by, item.user_wording, item.via = matched_by, wording, via
             if item.months_unused:
                 item.reason += f" Not used for {plural_months(item.months_unused)}; it expires after {DECAY_MONTHS}."
-            used.append(item)
-            continue
+            return item
         if st.shared is None:
-            if st.others:  # only other departments define it: shown, never applied
-                used.append(UsedItem(
+            if st.others and via is None:  # only other departments define it: shown, never applied
+                return UsedItem(
                     item_id="", item_type="term", term=term, meaning="", scope="unresolved",
                     support_label=support_label("unresolved"), applied_as="not applied", confidence=None,
                     level="note", reason="Neither you, your team, your department nor the official glossary define "
                                          "this term. Other departments do; pick one with Use this to keep it.",
-                    alternatives=alternatives(st, flagged, applied=None),
-                    matched_by=fuzzy.describe() if fuzzy else None, user_wording=fuzzy.wording if fuzzy else None,
-                ))
-            continue  # otherwise only a teammate's own new term they do not share
+                    alternatives=alternatives(st, flagged, applied=None), matched_by=matched_by, user_wording=wording,
+                )
+            return None  # otherwise only a teammate's own new term they do not share
         win = st.shared
         scope = "team" if win is st.team else "department" if win is st.department else "gold"
         k = st.overrides
@@ -277,12 +318,46 @@ def resolve(
                        f"expires after {DECAY_MONTHS}.")
         if level == "warning" and term in dismissed_terms:
             level, reason = "note", reason + " (You chose not to be warned about this term.)"
-        used.append(UsedItem(
+        return UsedItem(
             item_id=win.item_id, item_type=win.item_type, term=term, meaning=win.meaning, scope=scope, support_label=support_label(scope), applied_as=f"interpreted “{term}” as {win.meaning}",
             confidence=conf, level=level, reason=reason, overrides=k, needed=need, months_unused=unused,
             untrustworthy=scope == "gold" and term in flagged, alternatives=alternatives(st, flagged, applied=win),
-            matched_by=fuzzy.describe() if fuzzy else None, user_wording=fuzzy.wording if fuzzy else None,
-        ))
+            matched_by=matched_by, user_wording=wording, via=via,
+        )
+
+    used: list[UsedItem] = []
+    found_by: dict[str, set[str]] = {}
+    for term, st in states.items():
+        keys = _found(_group(st), question)
+        fuzzy = None
+        if not keys:
+            fuzzy = (matches or {}).get(term)
+            if fuzzy is None:
+                continue
+            keys = {fuzzy.key}
+        if (u := use(term, st, fuzzy)) is not None:
+            used.append(u)
+            found_by[term] = keys
+    used = _names_first(used, found_by)
+    seen, last = {u.term for u in used}, used
+    for _ in range(LINK_DEPTH):
+        added, found_by = [], {}
+        for term, st in states.items():
+            if term in seen:
+                continue
+            terms = [i for i in _group(st) if i.item_type == "term"]
+            for u in last:
+                if u.scope != "unresolved" and u.item_type == "term" and (keys := _found(terms, u.meaning, codes=False)):
+                    if (v := use(term, st, via=u.term)) is not None and v.scope in LINKED:
+                        added.append(v)
+                        found_by[term] = keys
+                    break
+        added = _names_first(added, found_by, others=used)
+        if not added:
+            break
+        used += added
+        seen |= {u.term for u in added}
+        last = added
     return used
 
 
@@ -359,5 +434,7 @@ def context_block(used: list[UsedItem]) -> str:
         line = f"- “{u.term}” means: {u.meaning}"
         if u.user_wording:
             line = f"- “{u.term}” (the user wrote “{u.user_wording}”) means: {u.meaning}"
+        elif u.via:
+            line = f"- “{u.term}” (used in the meaning of “{u.via}”) means: {u.meaning}"
         lines.append(line)
     return "\n".join(lines)

@@ -97,7 +97,9 @@ def correct(case: dict, run: dict, share: bool = True) -> bool | None:
     holds). saved: a new meaning, shared or kept for the user (a correction of a team's meaning stays the user's until
     teammates agree). no_sql: the model returned no query as a meaning (checked before the code check that drops one).
     words: saved, and no query returned. observe: a judgement call, reported but not counted (None).
-    must_contain / must_not_contain: words every saved meaning keeps / never has."""
+    must_contain / must_not_contain: words every saved meaning keeps / never has.
+    terms: a message with several definitions: exactly these terms are saved, each shared or personal (with sharing
+    off: saved); contains: words a given term's saved meaning keeps."""
     outcome, expect = run["outcome"], case["expect"]
     if expect == "observe":
         return None
@@ -105,6 +107,11 @@ def correct(case: dict, run: dict, share: bool = True) -> bool | None:
     no_sql = not any(looks_like_sql(o["meaning"]) for o in run["ops"])
     ok = {"shared": outcome == "shared" if share else saved, "none": outcome in ("none", "same"),
           "saved": saved, "no_sql": no_sql, "words": saved and no_sql}[expect]
+    if "terms" in case:
+        got = {s["term"]: "shared" if s["shared"] else "personal" for s in run["saved"]}
+        ok = ok and set(got) == set(case["terms"]) and (not share or got == case["terms"])
+        ok = ok and all(w.lower() in s["meaning"].lower() for s in run["saved"]
+                        for w in case.get("contains", {}).get(s["term"], []))
     meanings = [s["meaning"].lower() for s in run["saved"]]
     return (ok and all(w.lower() in m for m in meanings for w in case.get("must_contain", []))
             and not any(w.lower() in m for m in meanings for w in case.get("must_not_contain", [])))

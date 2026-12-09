@@ -756,6 +756,16 @@ with tab_guide:
         "colleagues who mean the same thing are counted together. A different word for the same thing (\"link "
         "issues\" next to \"link card problems\") is a word of its own, so your word keeps working.")
 
+    st.markdown("#### Several definitions at once, and terms inside a definition")
+    st.markdown(
+        "One message can define several terms: each is saved on its own, and each goes where its own rules send it. "
+        "If you give another name of a term (\"link errors\" for the department's comms errors) a meaning of its "
+        "own, it becomes a term of its own: the term and its other names keep their meaning. It stays yours until "
+        "enough teammates use it, since your department already uses the word. A definition can use another one "
+        "(\"a hot rack has at least three hot nodes\"): asking about hot racks then brings the meaning of hot node "
+        "along, shown as *used in the meaning of “hot rack”*. Official terms and codes in capitals (\"FATAL "
+        "events\") are not brought along this way.")
+
     st.markdown("#### Confidence: how much your team agrees, and how recently the meaning was used")
     st.markdown("Two things lower it: colleagues who use another meaning, and months in which nobody used it.")
     rows = [(confidence_tag(1.0), "Nobody in your team uses another meaning, and it was used this month."),

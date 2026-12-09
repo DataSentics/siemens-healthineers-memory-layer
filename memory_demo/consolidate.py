@@ -8,7 +8,8 @@ structured (a term and its meaning, per scope), so the question splits in two:
 1. Is the term one we already know, spelled differently? ("SOMARIS 10", "Somaris10", "memroy errors", "memory error")
    Only spelling counts: case, spacing, punctuation, articles, plurals, one typo per word, or a known alias. A
    different word with the same meaning ("link issues" next to "link card problems") is a synonym and stays a term of
-   its own, so the user's own word keeps working.
+   its own, so the user's own word keeps working. An alias given a meaning that term does not have becomes a term of
+   its own too, so the term and its other names keep their meaning.
 2. Does that term already have this meaning, worded differently? Then the new item copies the existing wording
    exactly, so the rest of the layer (team counts, folding into the team meaning) sees one meaning, not two.
    A cheap check goes first (the same words up to case, punctuation, articles, plurals and two typos, with the same
@@ -134,6 +135,7 @@ class Resolution:
     term: str  # the term to store it under: an existing one when it is the same term spelled differently
     same: MemoryItem | None = None  # an existing item of that term that already has this meaning
     how: str | None = None  # "wording" or "mem0" (for tests and the trace)
+    alias_of: str | None = None  # `term` is another name of this term, given a meaning of its own
 
 
 MERGE_PROMPT = """You are a smart memory manager for the shared memory of a data assistant. Each memory is a
@@ -155,25 +157,37 @@ with event ADD. Leave the other memories out."""
 
 def resolve(term: str, meaning: str, known: list[MemoryItem], llm: BaseChatModel | None = None) -> Resolution:
     """`known`: term items the user's memory can see (own, teammates', team, department, other departments, gold).
-    Without `llm`, only the wording check runs."""
+    Without `llm`, only the wording check runs.
+
+    A term's own name comes before another term's alias. Said with one of that term's meanings, an alias is that term;
+    with a meaning of its own it becomes a term of its own ("link errors", an alias of the department's "comms
+    errors", defined as LINKCARD errors), so the other term and its other names keep their meaning."""
     known = [k for k in known if k.term]
     new = MemoryItem(item_type="term", term=term, meaning=meaning, owner_email=None, owner_team=None,
                      owner_department=None)
-    canon = new.term
-    if any(k.term == canon or canon in k.aliases for k in known):
-        canon = next(k.term for k in known if k.term == canon or canon in k.aliases)
+    canon, alias = new.term, None
+    if any(k.term == canon for k in known):
+        pass
+    elif any(canon in k.aliases for k in known):
+        canon, alias = next(k.term for k in known if canon in k.aliases), canon
     else:
         spelled = [k for k in known if any(same_term(canon, key) for key in (k.term, *k.aliases))]
         if not spelled:  # a new term (or a synonym of one): nothing to compare its meaning with
             return Resolution(canon)
-        canon = max(spelled, key=lambda k: SequenceMatcher(None, compact(canon), compact(k.term)).ratio()).term
+        best = max(spelled, key=lambda k: SequenceMatcher(None, compact(canon), compact(k.term)).ratio())
+        if not same_term(canon, best.term):  # found through an alias, spelled differently
+            alias = next(a for a in best.aliases if same_term(canon, a))
+        canon = best.term
+    if alias is not None and same_term(alias, canon):  # an alias that only spells the name another way
+        alias = None
     entries = [k for k in known if k.term == canon]
     same = next((e for e in entries if same_meaning(new, e)), None)
     if same is not None:
         return Resolution(canon, same, "wording")
-    if llm is None or not entries:
-        return Resolution(canon)
-    return _ask(llm, new, entries[:MAX_ENTRIES], canon)
+    res = _ask(llm, new, entries[:MAX_ENTRIES], canon) if llm is not None and entries else Resolution(canon)
+    if alias is not None and res.same is None:
+        return Resolution(alias, alias_of=canon)
+    return res
 
 
 def _ask(llm: BaseChatModel, new: MemoryItem, entries: list[MemoryItem], canon: str) -> Resolution:

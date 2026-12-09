@@ -146,6 +146,7 @@ class UsedItem:
     matched_by: str | None = None  # set when found by meaning or spelling (Mem0 switch), not by exact wording
     user_wording: str | None = None  # what the user wrote for it in that case
     relevance_reason: str | None = None
+    via: str | None = None  # applied because the meaning of this applied term uses it
 
 
 @dataclass

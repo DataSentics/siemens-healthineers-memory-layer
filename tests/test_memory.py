@@ -4,6 +4,7 @@ import pytest
 
 from memory_demo import resolver, seeding
 from memory_demo.extractor import MemoryOp
+from memory_demo.models import MemoryItem
 from memory_demo.org import Org
 from memory_demo.service import MemoryService
 from memory_demo.store import MemoryStore, SqliteExecutor
@@ -306,3 +307,71 @@ def test_the_pilot_teams_have_agreed_to_remember_and_share(svc):
     assert svc.consent(LUKAS) == {"remember": True, "share": True}
     assert svc.consent(EMAIL("uwe.marek")) == {"remember": True, "share": True}  # Service / A
     assert svc.consent(MEI) is None
+
+
+def term_op(term: str, meaning: str) -> MemoryOp:
+    return MemoryOp(op="add", item_type="term", term=term, meaning=meaning, evidence="stated")
+
+
+LINKCARD = term_op("link errors", "LINKCARD events of severity ERROR")
+
+
+def test_an_alias_given_another_meaning_becomes_a_term_of_its_own(svc):
+    """"link errors" is an alias of the R&D department's "comms errors" (ciod socket errors). Defined as LINKCARD
+    errors it becomes the user's own term; "comms errors" and its other alias keep their meaning, for everyone."""
+    writes = svc.apply(TOMAS, [LINKCARD])
+    assert [(w.op, w.term, w.shared_with) for w in writes] == [("add", "link errors", "only you")]
+    mine = used(svc, TOMAS, "How many link errors last month?")
+    assert list(mine) == ["link errors"] and mine["link errors"].scope == "personal"
+    for q in ("How many comms errors last month?", "How many ciod errors last month?"):
+        u = used(svc, TOMAS, q)
+        assert list(u) == ["comms errors"] and u["comms errors"].scope == "department"
+    eva = used(svc, EVA, "How many link errors last month?")  # a teammate still gets the department's
+    assert list(eva) == ["comms errors"] and eva["comms errors"].scope == "department"
+    assert [w.op for w in svc.apply(TOMAS, [LINKCARD])] == ["same"]  # said again: already in memory
+
+
+def test_an_alias_s_new_meaning_reaches_the_team_when_enough_teammates_use_it(svc):
+    """Not a new term (the department uses the word), so not the team's at once: like any other meaning, once half
+    the team (3 of 5) uses it."""
+    assert [w.op for w in svc.apply(TOMAS, [LINKCARD])] == ["add"]
+    assert [w.op for w in svc.apply(EVA, [term_op("link error", "LINKCARD events of severity ERROR")])] == ["add"]
+    writes = svc.apply(PETRA, [LINKCARD])
+    assert [(w.op, w.term) for w in writes] == [("add", "link errors"), ("team", "link errors")]
+    lukas = used(svc, LUKAS, "How many link errors and comms errors last month?")
+    assert lukas["link errors"].scope == "team" and lukas["comms errors"].scope == "department"
+    assert lukas["link errors"].meaning == "LINKCARD events of severity ERROR"
+    assert list(used(svc, BEN, "How many link errors last month?")) == ["comms errors"]  # R&D / B: the department's
+
+
+def test_an_alias_that_only_spells_the_name_differently_stays_that_term(svc):
+    """"memory error" (an alias of the team's "memory errors") with another meaning is the user's own meaning of
+    "memory errors"; "ram errors", another name, becomes a term of its own."""
+    writes = svc.apply(TOMAS, [term_op("memory error", "only correctable DDR errors")])
+    assert [(w.op, w.term) for w in writes] == [("add", "memory errors")]
+    writes = svc.apply(PETRA, [term_op("RAM errors", "uncorrectable DDR errors on compute cards")])
+    assert [(w.op, w.term) for w in writes] == [("add", "ram errors")]
+    assert used(svc, PETRA, "memory errors")["memory errors"].scope == "team"
+
+
+def test_terms_used_in_an_applied_meaning_come_along(svc):
+    svc.apply(TOMAS, [term_op("hot node", "a node with more than 100 FATAL events in a day"),
+                      term_op("hot rack", "a rack with at least three hot nodes in a day"),
+                      term_op("hot room", "a day with two or more hot racks")])
+    u = used(svc, TOMAS, "How many hot racks were there last month?")
+    assert list(u) == ["hot rack", "hot node"]
+    assert u["hot node"].via == "hot rack" and u["hot node"].matched_by == "used in the meaning of “hot rack”"
+    assert list(used(svc, TOMAS, "Was last week a hot room?")) == ["hot room", "hot rack", "hot node"]  # two steps
+    block, _ = svc.retrieve(TOMAS, "hot racks?")
+    assert "- “hot node” (used in the meaning of “hot rack”) means: a node with more than 100 FATAL" in block
+
+
+def test_a_code_or_an_official_name_in_a_meaning_brings_nothing_along(svc):
+    """In "FATAL events from I/O nodes" the level is written as a code, and "I/O nodes" describes nodes: neither
+    brings the official "fatal events" (FATAL or FAILURE) or "io nodes" (card type IO) along."""
+    svc.apply(TOMAS, [term_op("rack alarms", "FATAL events from I/O nodes on rack R37")])
+    assert list(used(svc, TOMAS, "How many rack alarms last month?")) == ["rack alarms"]
+    it = MemoryItem(item_type="term", term="fatal events", meaning="x", owner_email=None, owner_team=None,
+                    owner_department=None)
+    assert resolver._found([it], "FATAL events on rack R37", codes=False) == set()
+    assert resolver._found([it], "fatal events on rack R37", codes=False) == {"fatal events"}

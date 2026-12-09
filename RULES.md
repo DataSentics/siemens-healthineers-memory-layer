@@ -26,7 +26,7 @@ The numbers are the current defaults. They are placeholders for open questions (
 
 ## 1. Which meaning a user gets
 
-**R1. Closest level wins.** For each term the question mentions (R25 to R28), the user gets the first of these that
+**R1. Closest level wins.** For each term the question mentions (R25 to R30), the user gets the first of these that
 exists and is still in use (R8): their own meaning, their team's, their department's, the official one.
 Code: `resolver.resolve`, `TermState.shared`. Tests: `test_memory.py::test_newcomer_gets_team_meaning`,
 `test_memory.py::test_department_meaning_reaches_its_other_teams_but_team_meanings_do_not`.
@@ -111,9 +111,10 @@ Only the latest user message can teach; earlier messages are context. A restatem
 already holds for the user changes only what the user changes: details they leave out still hold unless they say
 otherwise. So "a noisy site is more than 10 matches a week" said over "more than 10 ScanAbort matches a week" is the
 same meaning (R17), and "no, more than 10" over "more than 5 ScanAbort matches" keeps ScanAbort. Code:
-`extractor.extract`, `extractor.MEM0_SYSTEM`, `extractor.final_answer`. Tested by: `scripts/eval_capture.py` on the
-78 labelled messages in `evals/capture_cases.json` (8 from Tomáš's test in ask-fst-dev, 27 aimed at what these rules
-could break); last result 231 of 231 runs right, with sharing on and with sharing off.
+`extractor.extract`, `extractor.MEM0_SYSTEM`, `extractor.final_answer`. Several definitions in one message are saved
+one by one, each where its own rules send it. Tested by: `scripts/eval_capture.py` on the 84 labelled messages in
+`evals/capture_cases.json` (8 from Tomáš's test in ask-fst-dev, 27 aimed at what these rules could break, 6 with
+several definitions in one message); last result 249 of 249 runs right with sharing on (9 Dec).
 
 **R14. A definition is words, kept exact.** One sentence, at most 400 characters (term at most 80), with every exact
 value that pins it down: codes, component and level names, numbers, quoted message texts. Never a query: when the
@@ -128,9 +129,12 @@ These run only for a user with "remember" on, after R13 has found a definition.
 
 **R15. A brand-new term goes to the team at once** when the user shares: if the user can see no team, department or
 official meaning of the term, it becomes their team's meaning, and their own copy folds into it. Without sharing it
-stays their own. Code: `service._teach`, `service._share_new_term`. Tests:
+stays their own. A word that is another name (an alias) of a term with such a meaning is not brand-new (R20): it
+stays the user's own until enough teammates use it (R18). Code: `service._teach`, `service._share_new_term`,
+`service._another_name`. Tests:
 `test_memory.py::test_new_term_goes_straight_to_the_team`,
-`test_memory.py::test_new_term_stays_personal_without_sharing_consent`.
+`test_memory.py::test_new_term_stays_personal_without_sharing_consent`,
+`test_memory.py::test_an_alias_s_new_meaning_reaches_the_team_when_enough_teammates_use_it`.
 
 **R16. A different meaning of a known term is the user's own** ("only you"). It replaces their previous own meaning
 of that term, and it counts against the shared meaning (R6). Code: `service._teach`, `service._add_own`. Tests:
@@ -166,7 +170,13 @@ term's meanings the user can see (R3), plus the other teams of their department,
 wording:
 - *Same term*: the same up to case, spacing, punctuation, articles, plurals, one typo, or a known alias
   ("SOMARIS 10" = "somaris10", "memroy errors" = "memory errors"). A synonym is a term of its own ("link issues" is not
-  "link card problems").
+  "link card problems"). A term's own name comes before another term's alias. An alias given a meaning that term
+  does not have becomes a term of its own, so the term and its other names keep their meaning: "link errors", an
+  alias of R&D's "comms errors" (ciod socket errors), defined as LINKCARD errors, is saved as "link errors", and
+  "comms errors" and "ciod errors" still mean ciod socket errors, for that user too. An alias that only spells the
+  name another way ("memory error" for "memory errors") stays that term. Code: `consolidate.resolve`. Tests:
+  `test_memory.py::test_an_alias_given_another_meaning_becomes_a_term_of_its_own`,
+  `test_memory.py::test_an_alias_that_only_spells_the_name_differently_stays_that_term`.
 - *Same meaning*, fixed rule first: the same words up to case, punctuation, articles, plurals and two typos, with the
   same exact values (codes in capitals, anything with a digit, quoted texts: R37 is never R38).
 - *Same meaning*, otherwise (model): Mem0's update step decides. NONE for the one meaning that selects exactly the
@@ -228,6 +238,22 @@ word at least 0.75 to the term's word, is a typo of it ("memroy errors", "noisy 
 (`evals/terms_last_run.md`). If the embedding endpoint fails, only exact wording and spelling are used, and the answer
 says so.
 
+**R29. A term's own name comes before another term's alias.** When the question mentions a word that is the name of a
+term applied to the user and also an alias of another term, only the first applies: once "link errors" is the user's
+own term (R20), "How many link errors?" gets theirs, not also the department's "comms errors". For a teammate without
+such a term the alias still finds "comms errors". Code: `resolver._names_first`. Tests:
+`test_memory.py::test_an_alias_given_another_meaning_becomes_a_term_of_its_own`.
+
+**R30. Terms used in an applied meaning come along.** When an applied meaning uses another term the user has an own,
+team or department meaning for, by its exact wording (R25), that term is applied too, and so are the terms its meaning
+uses (two steps): "hot rack" = "a rack with at least three hot nodes in a day" brings "hot node" along. The answer
+shows it as "used in the meaning of “hot rack”", and the agent's prompt says so. Not brought along: official terms,
+whose names are plain descriptions ("between compute and I/O nodes" does not ask for the official "io nodes", card
+type IO), and a phrase written with a code in capitals ("FATAL events" is the level FATAL, not the term "fatal
+events"). Code: `resolver.resolve`, `resolver.LINKED`, `resolver.LINK_DEPTH`. Tests:
+`test_memory.py::test_terms_used_in_an_applied_meaning_come_along`,
+`test_memory.py::test_a_code_or_an_official_name_in_a_meaning_brings_nothing_along`.
+
 ## Demo data for tests
 
 - **Org**: `seed/org.csv`, 41 people in 10 teams and 4 departments (R&D, Service, Customer Support with 3 teams each;
@@ -259,6 +285,7 @@ says so.
 | Warning below confidence | 0.6 | `resolver.WARN_BELOW` |
 | Lowest confidence shown | 0.05 | `resolver.MIN_CONFIDENCE` |
 | Months unused before a meaning expires | 6 | `resolver.DECAY_MONTHS` |
+| Steps of terms used in applied meanings brought along | 2 | `resolver.LINK_DEPTH` |
 | Match by meaning: cosine at least | 0.88 | `semantic.MEANING_MIN` |
 | Match by spelling: phrase / each word at least | 0.85 / 0.75 | `semantic.SPELLING_MIN`, `WORD_MIN` |
 | Longest term / meaning | 80 / 400 characters | `service.MAX_TERM`, `MAX_MEANING` |
