@@ -1,6 +1,6 @@
 # Finding terms in a question
 
-Demo memory, step 2; Mem0 index built in 8.5 s; with Mem0 a lookup took median 748 ms (in-process, SQLite). A question counts as right when exactly the expected terms are found (nothing missing, nothing extra).
+Demo memory, step 2; Mem0 index built in 12.0 s; with Mem0 a lookup took median 732 ms (in-process, SQLite). A question counts as right when exactly the expected terms are found (nothing missing, nothing extra).
 
 | Category | Questions | Right, exact wording only | Right, with Mem0 |
 | --- | --- | --- | --- |

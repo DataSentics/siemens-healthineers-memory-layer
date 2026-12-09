@@ -1,11 +1,11 @@
 # Exactness: mcp, 2 run(s)
 
-6.3 min. Model from `.env`; Mem0 embeddings: `databricks-gte-large-en`.
+6.4 min. Model from `.env`; Mem0 embeddings: `databricks-gte-large-en`.
 
 - Seeded meanings: **34 / 34** answers exact
 - Taught in conversation: **12 / 12** answers exact
 - All: **46 / 46**
-- Memory lookup inside the turn: median 839 ms, max 5097 ms
+- Memory lookup inside the turn: median 796 ms, max 5957 ms
 
 | Question | Exact in runs |
 | --- | --- |

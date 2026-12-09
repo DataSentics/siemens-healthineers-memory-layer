@@ -3,7 +3,7 @@
 Updated 7 Dec 2026. First where it stands now; then what changed since the first evaluation, and why; then that
 evaluation of 18 Nov in full. The rules the memory follows are in `RULES.md`.
 
-## Where it stands (7 Dec 2026)
+## Where it stands (9 Dec 2026)
 
 The setup tested: AskFST's text-to-SQL agent uses the memory over MCP, through `MemoryClient`, `MemoryMiddleware` and
 the three tools (here the memory app runs in a thread, on SQLite, with Claude Sonnet 5.5 and the embedding endpoint
@@ -14,11 +14,11 @@ meaning applies to whom is decided by fixed rules.
 | Check | Latest result | Details |
 | --- | --- | --- |
 | Exact answers on the BGL log: 23 questions, 2 runs | **46 / 46** | `evals/exactness_mcp_last_run.md` |
-| What gets saved: 78 labelled messages, 3 runs | **231 / 231**, sharing on and off; nothing shared that should not be | `evals/capture_last_run.md` |
-| Merging: 37 labelled cases, 2 runs | **36 / 38** same meanings merged, **36 / 36** different ones kept apart | `evals/merge_last_run.md` |
+| What gets saved: 84 labelled messages, 3 runs | **249 / 249**, sharing on and off; nothing shared that should not be | `evals/capture_last_run.md` |
+| Merging: 37 labelled cases, 2 runs | **38 / 38** same meanings merged, **36 / 36** different ones kept apart | `evals/merge_last_run.md` |
 | Finding terms: 34 labelled questions | **26 / 34** | `evals/terms_last_run.md` |
 | Behaviour scenarios: 14, 2 runs | **64 / 64** | `evals/scenarios_last_run.md` |
-| Unit tests | **167 pass** | `tests/` |
+| Unit tests | **173 pass** | `tests/` |
 
 All 46 answers were exact in the last run. In the run before it, and on 19 Nov, the SQL agent once ran the right SQL
 for "core dumps" but left the count out of its answer, so 45 or 46 is the realistic range. On 19 Nov "login failures", taught as a correction, was also saved narrower than taught in 1 of 2 runs; since
@@ -77,7 +77,45 @@ empty `LLM_REASONING_EFFORT`. Mem0 and Claude need a Databricks login.
 
 ## What changed since 18 Nov, and why
 
-Newest first. Raw results of the comparisons: `evals/2026-12-07/`, `evals/2026-11-19-mem0/`.
+Newest first. Raw results of the comparisons: `evals/2026-12-09/`, `evals/2026-12-07/`, `evals/2026-11-19-mem0/`.
+
+### 9 Dec: several definitions in one message
+
+Tomáš asked whether several definitions in one message are saved as one memory entry or several. Several: the
+extraction step returns one definition per term, and each goes through the rules on its own (shared or personal,
+merged or not, the joke and query checks). A check with four such messages, 3 runs each, confirmed it and found two
+gaps, both now fixed:
+
+| Gap | Example | Change |
+| --- | --- | --- |
+| An alias given another meaning changed the whole term for that user | "link errors", an alias of R&D's "comms errors" (ciod socket errors), defined as LINKCARD errors, became the user's meaning of "comms errors": "comms errors" and "ciod errors" then meant LINKCARD errors for them too | A term's own name comes before another term's alias. An alias given a meaning that term does not have becomes a term of its own, the user's until enough teammates use it, since the department already uses the word (R15, R20, R29). An alias that only spells the name another way ("memory error") stays that term |
+| A term used inside another term's meaning was not looked up | "hot rack" = a rack with at least three hot nodes in a day came without "hot node", so the agent had to guess the threshold | Terms an applied meaning uses come along, two steps deep, shown as "used in the meaning of “hot rack”" and named so in the agent's prompt (R30) |
+
+The first version of the second change also brought official terms along, and the seeded "comms errors" meaning
+("between compute and I/O nodes") then pulled in the official "io nodes" (card type IO): a wrong filter waiting to
+happen. Official names are plain descriptions, so only personal, team and department terms come along, and not
+where the phrase carries a code in capitals ("FATAL events" is the level, not the official "fatal events", FATAL or
+FAILURE). With that, every person gets the same items as before for every term of the seeded pilot memory (533
+lookups), so the change only acts on terms people coin.
+
+Six new capture cases (M1 to M6): three definitions in one message (one of them the alias), two terms with one
+meaning, a definition that uses another, a definition with a joke and something about the user, a correction with
+a new definition, a restatement with a new definition. The capture eval checks exactly which terms are saved and
+where (`terms`). Results on 9 Dec, Claude Sonnet 5.5, same data:
+
+| Check | Result |
+| --- | --- |
+| What gets saved: 84 messages × 3 runs, sharing on / off | **249 / 249** / **249 / 249** (the 6 new cases: 18 / 18 each) |
+| Merging: 37 cases × 2 runs | 38 / 38 same merged, 36 / 36 different kept apart (7 Dec: 36 / 38, 36 / 36) |
+| Finding terms: 34 questions | 26 / 34, unchanged |
+| Exact answers: 23 questions × 2 runs | **46 / 46** |
+| Behaviour scenarios: 14 × 2 runs | **64 / 64** |
+| Unit tests | 173 pass (5 new) |
+
+In the exact-answer runs one question brought a term along: Petra's "memory errors" (the team's meaning: correctable
+DDR errors plus cache parity errors and CE sym events) came with the team's "cache parity errors", and the count
+stayed exact in both runs. Not measured: a question whose answer is wrong without the term brought along ("which
+racks were hot?"); the unit tests check that the agent's prompt carries it. Raw results: `evals/2026-12-09/`.
 
 ### 7 Dec: three findings from Tomáš's test of the deployed app
 

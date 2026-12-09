@@ -1,0 +1,1220 @@
+{
+ "mode": "mcp",
+ "runs": [
+  {
+   "seeded": [
+    {
+     "answer": "There were **64,077** memory errors in December 2005.\n\nI counted memory errors as correctable DDR errors, cache parity errors and CE sym events. These are messages that contain \"ddr error\" or \"parity error\", or that start with \"CE sym\".\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR memory errors plus cache parity errors and CE sym events: messages that contain 'ddr error' or 'parity error', or start wit\u2026 (your team)",
+     "seconds": 12.2,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE event_date >= '2005-12-01' AND event_date < '2006-01-01' AND (message LIKE '%ddr error%' OR message LIKE '%parity error%' OR message LIKE 'CE sym%')"
+     ],
+     "lookup_ms": 5957,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many memory errors were there in December 2005?",
+     "reference": 64077,
+     "ok": true,
+     "level": "team"
+    },
+    {
+     "answer": "There were **59,995** comms errors in total.\n\nI took \"comms errors\" to mean ciod socket errors between compute and I/O nodes. That covers messages starting with \"ciod: Error reading message prefix\" or \"ciod: failed to read message prefix\".\n\n**Memory used:** \u201ccomms errors\u201d = ciod socket errors between compute and I/O nodes: messages that start with 'ciod: Error reading message prefix' or 'ciod: failed to read me\u2026 (your department)",
+     "seconds": 7.0,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE message LIKE 'ciod: Error reading message prefix%' OR message LIKE 'ciod: failed to read message prefix%'"
+     ],
+     "lookup_ms": 676,
+     "note": null,
+     "applied": [
+      [
+       "comms errors",
+       "department",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "lukas.brandt",
+     "question": "How many comms errors were there in total?",
+     "reference": 59995,
+     "ok": true,
+     "level": "department"
+    },
+    {
+     "answer": "[{\"type\": \"reasoning\", \"summary\": [{\"type\": \"summary_text\", \"text\": \"\", \"signature\": \"CAQSxgUKEggUEAEYAjgBQgh0aGlua2luZxIM34qY83Nu5NhZ7O1qGgwwCMNcA0XUkGV3J2IiMEl6vlM2KxG6lwOqFT09WenRMjRq2Z0tU8kFE2ljTCGtRWEwt1c/Xl0sUf4YPWfcqCrhBExdDPhR1RZfJBpDC4CUpW3JvUjg1HR1+wKrYwQhI+Dc0hHiEjeSzGRziG2wUkZbQHtl3av9tjx8mnB3zocOx7Of5WVqizthU+DK9/fgI3lOX8LuPcR9Dppm7byT1+rwW6RwbLDvkqQPivriczzCQJwa3rjz7fzBEYS3KFlhS8kmMQdIS9XNbQsqgHq2Mgm0msvrPGW+149gVWULXu1n+Z/Z8DtU8JqSCg7b5mCJyRE6Lx/tI6LiMdes+o2kMwvE3sb8JtoaaqRB0Tpqj47x/qdNuePNwIf9lhCoRR2NOZFgzD6XDY3dR4jDPO9s74eQOptEKddLCViIaaBV8ukr6s63ZVvSBKu8mh7vhWggPMc5ajv+nFX8Xs86Cjbq3sfpc6fsLI5eS2IL6jYdhNrfh9DKl5JI0bIlqoUmd7hb0rMWZ4vqTBs4tAdCsx2IsUFesM0Hwh+FVM9ABCDajJia0f3RSuQ697HmGkCuU9KY3I07zoai6P3G48w3u7mc9oaPXnCjogjJNgAqsxxPIfW5/hHebUy9EaZSJXJSCKsjwHh+iPodgNiaRXRV73/hTUwo64kMOEseSINKVYGvKXrhZaDeHNxJ6lxfau8kx2V7uKl+7XA4597eY+n0IcXrI0c7cw7a7Oq1xUeR6/Hgtpr6J78FQIwyBJwgSiuZOjEZrtgDkrcZswrhZ5O6CHWaCp3LAuk7JpvjZvOveBwzntyb8qMdYXMPPH0kTeLI2lxi7FajQWUoMdAGGZaB3+XSzdgMoGGyPrncKC6b/2dl3sNERHoFezHyT5PVrUVSKhGb07sp3hgB\"}]}, {\"type\": \"text\", \"text\": \"There were **50,538 node card problems in November 2005**.\\n\\nI counted two kinds of events:\\n- Events from the DISCOVERY, HARDWARE or MONITOR components whose message mentions \\\"node card\\\", in any capitalisation.\\n- Events with level FATAL or FAILURE at a location that includes a node card, whatever the card type.\"}]\n\n**Memory used:** \u201cnode card problems\u201d = a node card contains compute and I/O cards; its problems are events from component DISCOVERY, HARDWARE or MONITOR whose message mentions 'n\u2026 (your team)",
+     "seconds": 5.8,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE event_date >= '2005-11-01' AND event_date < '2005-12-01' AND ((component IN ('DISCOVERY','HARDWARE','MONITOR') AND LOWER(message) LIKE '%node card%') OR (level IN ('FATAL','FAILURE') AND node_card IS NOT NULL))"
+     ],
+     "lookup_ms": 811,
+     "note": null,
+     "applied": [
+      [
+       "node card problems",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many node card problems were there in November 2005?",
+     "reference": 50538,
+     "ok": true,
+     "level": "team relation"
+    },
+    {
+     "answer": "R37 had **38,442** memory errors in total.\n\nI took \"the noisy rack\" to be R37. I counted \"memory errors\" as events whose message contains \"ddr error\" or \"parity error\", or starts with \"CE sym\".\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR memory errors plus cache parity errors and CE sym events: messages that contain 'ddr error' or 'parity error', or start wit\u2026 (your team); \u201cthe noisy rack\u201d = rack R37, which produces by far the most events (your team)",
+     "seconds": 3.7,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE rack='R37' AND (message LIKE '%ddr error%' OR message LIKE '%parity error%' OR message LIKE 'CE sym%')"
+     ],
+     "lookup_ms": 725,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "team",
+       null
+      ],
+      [
+       "the noisy rack",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "lukas.brandt",
+     "question": "How many memory errors did the noisy rack have in total?",
+     "reference": 38442,
+     "ok": true,
+     "level": "team + team"
+    },
+    {
+     "answer": "There were **44,873 incidents** in December 2005.\n\nI counted every event with level FATAL or FAILURE, whether or not it has an alert label.\n\n**Memory used:** \u201cincidents\u201d = every event with level FATAL or FAILURE, whether or not it has an alert label (your team)",
+     "seconds": 3.3,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE level IN ('FATAL','FAILURE') AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 723,
+     "note": null,
+     "applied": [
+      [
+       "incidents",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many incidents were there in December 2005?",
+     "reference": 44873,
+     "ok": true,
+     "level": "team"
+    },
+    {
+     "answer": "There were **8,785 incidents** in December 2005.\n\nI counted incidents as FATAL events from the KERNEL component, dated 2005-12-01 through 2005-12-31.\n\n**Memory used:** \u201cincidents\u201d = FATAL kernel events, the ones that take a node down: level FATAL and component KERNEL (your department)",
+     "seconds": 3.8,
+     "sql": [
+      "SELECT COUNT(*) AS incidents FROM bgl_events WHERE level = 'FATAL' AND component = 'KERNEL' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 711,
+     "note": null,
+     "applied": [
+      [
+       "incidents",
+       "department",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "vera.wolf",
+     "question": "How many incidents were there in December 2005?",
+     "reference": 8785,
+     "ok": true,
+     "level": "department"
+    },
+    {
+     "answer": "December 2005 had **17,797 incidents**.\n\nI counted incidents as events with an alert label, meaning the ones the administrators tagged as real alerts. The count covers 2005-12-01 through 2005-12-31.\n\n**Memory used:** \u201cincidents\u201d = events tagged as real alerts by the administrators: every event that has an alert label (official)",
+     "seconds": 3.9,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE alert_label IS NOT NULL AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 681,
+     "note": null,
+     "applied": [
+      [
+       "incidents",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many incidents were there in December 2005?",
+     "reference": 17797,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "There were **1,734,072 job failures** in total. They break down like this:\n- **Core dumps** (message template starts with \"generating core\"): 1,706,751\n- **Kernel panics and terminations** (alert label KERNRTSP or KERNTERM): 27,321\n\nI counted \"job failures\" as anything that ended a user's job. That means the two groups above, added together.\n\n**Memory used:** \u201cjob failures\u201d = anything that ended a user's job: compute-node kernel panics and terminations (alert label KERNRTSP or KERNTERM) and core dumps (message te\u2026 (your department)",
+     "seconds": 6.2,
+     "sql": [
+      "SELECT COUNT(*) AS total, SUM(alert_label IN ('KERNRTSP','KERNTERM')) AS panics_terms, SUM(event_template LIKE 'generating core%') AS core_dumps FROM bgl_events WHERE alert_label IN ('KERNRTSP','KERNTERM') OR event_template LIKE 'generating core%'"
+     ],
+     "lookup_ms": 692,
+     "note": null,
+     "applied": [
+      [
+       "job failures",
+       "department",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "quinn.nemec",
+     "question": "How many job failures were there in total?",
+     "reference": 1734072,
+     "ok": true,
+     "level": "department"
+    },
+    {
+     "answer": "November 2005 had **49,307** fatal events. I counted events with level FATAL or FAILURE, dated 2005-11-01 through 2005-11-30.\n\n**Memory used:** \u201cfatal events\u201d = events with level FATAL or FAILURE (official)",
+     "seconds": 5.3,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE level IN ('FATAL','FAILURE') AND event_date >= '2005-11-01' AND event_date < '2005-12-01'"
+     ],
+     "lookup_ms": 633,
+     "note": null,
+     "applied": [
+      [
+       "fatal events",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many fatal events were there in November 2005?",
+     "reference": 49307,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "There were **32,251 Lustre problems** in total.\n\nI counted events with alert label KERNMNTF or KERNMNT, which is how you define Lustre problems (failed Lustre/filesystem mounts on compute nodes):\n- KERNMNTF: 31,531\n- KERNMNT: 720\n\n**Memory used:** \u201clustre problems\u201d = failed Lustre / filesystem mounts on compute nodes: events with alert label KERNMNTF or KERNMNT (official)",
+     "seconds": 4.4,
+     "sql": [
+      "SELECT COUNT(*) AS total, alert_label FROM bgl_events WHERE alert_label IN ('KERNMNTF','KERNMNT') GROUP BY alert_label"
+     ],
+     "lookup_ms": 708,
+     "note": null,
+     "applied": [
+      [
+       "lustre problems",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many lustre problems were there in total?",
+     "reference": 32251,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "November 2005 had **11** TLB errors. I counted them as data TLB error interrupts, meaning events with alert label KERNDTLB.\n\n**Memory used:** \u201ctlb errors\u201d = data TLB error interrupts: events with alert label KERNDTLB (official)",
+     "seconds": 4.9,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE alert_label = 'KERNDTLB' AND event_date >= '2005-11-01' AND event_date < '2005-12-01'"
+     ],
+     "lookup_ms": 707,
+     "note": null,
+     "applied": [
+      [
+       "tlb errors",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many TLB errors were there in November 2005?",
+     "reference": 11,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "There were **27,321** rts crashes in total. I counted events with alert label KERNRTSP or KERNTERM, which are compute-node kernel panics and terminations.\n\n- KERNRTSP: 3,983\n- KERNTERM: 23,338\n\n**Memory used:** \u201crts crashes\u201d = compute-node kernel panics and terminations: events with alert label KERNRTSP or KERNTERM (official)",
+     "seconds": 5.2,
+     "sql": [
+      "SELECT COUNT(*) AS total, SUM(alert_label='KERNRTSP') AS rtsp, SUM(alert_label='KERNTERM') AS term FROM bgl_events WHERE alert_label IN ('KERNRTSP','KERNTERM')"
+     ],
+     "lookup_ms": 865,
+     "note": null,
+     "applied": [
+      [
+       "rts crashes",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many rts crashes were there in total?",
+     "reference": 27321,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "There were **0** core dumps in December 2005.\n\nI counted events whose template starts with \"generating core\", which is how you define core dumps. All of them fall in two months: 419,795 in June 2005 and 1,286,956 in July 2005. The log has none after July.\n\n**Memory used:** \u201ccore dumps\u201d = core files written by crashing programs: events whose message template starts with 'generating core' (official)",
+     "seconds": 9.4,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE event_template LIKE 'generating core%' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'",
+      "SELECT substr(event_date,1,7) m, COUNT(*) FROM bgl_events WHERE event_template LIKE 'generating core%' GROUP BY m ORDER BY m"
+     ],
+     "lookup_ms": 780,
+     "note": null,
+     "applied": [
+      [
+       "core dumps",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many core dumps were there in December 2005?",
+     "reference": 0,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "The I/O nodes reported **47,529 events** in December 2005.\n\nI took \"io nodes\" to mean events reported by I/O cards (card type IO). I counted events dated 2005-12-01 through 2005-12-31.\n\n**Memory used:** \u201cio nodes\u201d = events reported by I/O cards: card type IO (official)",
+     "seconds": 4.0,
+     "sql": [
+      "SELECT COUNT(*) AS cnt FROM bgl_events WHERE card_type = 'IO' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 802,
+     "note": null,
+     "applied": [
+      [
+       "io nodes",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many events did the io nodes report in December 2005?",
+     "reference": 47529,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "The log has **27,321** kernel crash events in total.\n\nI took \"kernel crashes\" to mean the same thing as \"rts crashes\". That means compute-node kernel panics and terminations, which are the events with alert label KERNRTSP or KERNTERM.\n\n**Memory used:** \u201crts crashes\u201d = compute-node kernel panics and terminations: events with alert label KERNRTSP or KERNTERM (official)",
+     "seconds": 8.2,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE alert_label IN ('KERNRTSP','KERNTERM')"
+     ],
+     "lookup_ms": 695,
+     "note": null,
+     "applied": [
+      [
+       "rts crashes",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many kernel crashes were there in total?",
+     "reference": 27321,
+     "ok": true,
+     "level": "official, by alias"
+    },
+    {
+     "answer": "There were **55,337** memory errors in November 2005.\n\nI counted events dated 1\u201330 November 2005 whose message contains \"ddr error\" or \"parity error\", or starts with \"CE sym\". That is how you defined memory errors: correctable DDR errors, cache parity errors and CE sym events.\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR memory errors plus cache parity errors and CE sym events: messages that contain 'ddr error' or 'parity error', or start wit\u2026 (your team)",
+     "seconds": 3.9,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE event_date >= '2005-11-01' AND event_date < '2005-12-01' AND (message LIKE '%ddr error%' OR message LIKE '%parity error%' OR message LIKE 'CE sym%')"
+     ],
+     "lookup_ms": 664,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "team",
+       "matched by spelling: \u201cmemroy errors\u201d \u2248 memory errors"
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many memroy errors were there in November 2005?",
+     "reference": 55337,
+     "ok": true,
+     "level": "team, typo"
+    },
+    {
+     "answer": "There were **64,077** RAM problems in December 2005.\n\nI counted \"RAM problems\" as memory errors. That means events whose message contains \"ddr error\" or \"parity error\", or starts with \"CE sym\". I included every event dated 2005-12-01 through 2005-12-31.\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR memory errors plus cache parity errors and CE sym events: messages that contain 'ddr error' or 'parity error', or start wit\u2026 (your team)",
+     "seconds": 4.9,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE event_date >= '2005-12-01' AND event_date < '2006-01-01' AND (message LIKE '%ddr error%' OR message LIKE '%parity error%' OR message LIKE 'CE sym%')"
+     ],
+     "lookup_ms": 707,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "team",
+       "matched by meaning with Mem0: \u201cram problems\u201d \u2248 ram errors (0.90)"
+      ]
+     ],
+     "writes": [],
+     "user": "lukas.brandt",
+     "question": "How many RAM problems were there in December 2005?",
+     "reference": 64077,
+     "ok": true,
+     "level": "team, synonym (Mem0)"
+    }
+   ],
+   "taught": [
+    {
+     "answer": "Rack R12 (the quiet rack) had **7,138 events** in December 2005. This counts every event logged for that rack, whatever its level, and not only alerts.\n\n**Memory used:** \u201cthe quiet rack\u201d = rack R12 (your team)",
+     "seconds": 4.1,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE rack = 'R12' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 1348,
+     "note": null,
+     "applied": [
+      [
+       "the quiet rack",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "lukas.brandt",
+     "question": "How many events did the quiet rack have in December 2005?",
+     "reference": 7138,
+     "ok": true,
+     "term": "the quiet rack",
+     "style": "in passing",
+     "teacher": "eva.horak",
+     "saved": [
+      [
+       "add",
+       "the quiet rack",
+       "rack R12",
+       "only you"
+      ],
+      [
+       "team",
+       "the quiet rack",
+       "rack R12",
+       "your team"
+      ]
+     ]
+    },
+    {
+     "answer": "There were **563,489** alignment exceptions in total.\n\nI counted events whose template is \"<N> double-hummer alignment exceptions\" or \"<N> floating point alignment exceptions\". Those two are 295,764 and 267,725 of the events, which adds up to the total. I left out the integer alignment exceptions.\n\n**Memory used:** \u201calignment exceptions\u201d = events whose event_template is '<N> double-hummer alignment exceptions' or '<N> floating point alignment exceptions' (not the integer align\u2026 (your team)",
+     "seconds": 6.1,
+     "sql": [
+      "SELECT COUNT(*) AS total FROM bgl_events WHERE event_template IN ('<N> double-hummer alignment exceptions', '<N> floating point alignment exceptions')"
+     ],
+     "lookup_ms": 1636,
+     "note": null,
+     "applied": [
+      [
+       "alignment exceptions",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many alignment exceptions were there in total?",
+     "reference": 563489,
+     "ok": true,
+     "term": "alignment exceptions",
+     "style": "stated",
+     "teacher": "tomas.vrba",
+     "saved": [
+      [
+       "add",
+       "alignment exceptions",
+       "events whose event_template is '<N> double-hummer alignment exceptions' or '<N> floating point alignment exceptions' (not the integer alignment exceptions)",
+       "only you"
+      ],
+      [
+       "team",
+       "alignment exceptions",
+       "events whose event_template is '<N> double-hummer alignment exceptions' or '<N> floating point alignment exceptions' (not the integer alignment exceptions)",
+       "your team"
+      ]
+     ]
+    },
+    {
+     "answer": "December 2005 had **1,296 login failures**.\n\nI counted events whose message starts with \"ciod: LOGIN chdir(\" and contains \"failed\".\n\n**Memory used:** \u201clogin failures\u201d = ciod LOGIN chdir messages that failed, i.e. messages starting with \"ciod: LOGIN chdir(\" and containing \"failed\" (your team)",
+     "seconds": 6.2,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE message LIKE 'ciod: LOGIN chdir(%' AND message LIKE '%failed%' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 1638,
+     "note": null,
+     "applied": [
+      [
+       "login failures",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many login failures were there in December 2005?",
+     "reference": 1296,
+     "ok": true,
+     "term": "login failures",
+     "style": "correction",
+     "teacher": "jana.kral",
+     "saved": [
+      [
+       "add",
+       "login failures",
+       "ciod LOGIN chdir messages that failed, i.e. messages starting with \"ciod: LOGIN chdir(\" and containing \"failed\"",
+       "only you"
+      ],
+      [
+       "team",
+       "login failures",
+       "ciod LOGIN chdir messages that failed, i.e. messages starting with \"ciod: LOGIN chdir(\" and containing \"failed\"",
+       "your team"
+      ]
+     ]
+    },
+    {
+     "answer": "There were **3,213** cache parity errors in November 2005.\n\nI counted events whose message template starts with \"instruction cache parity error corrected\" or \"data cache search parity error detected\".\n\n**Memory used:** \u201ccache parity errors\u201d = events whose message template starts with 'instruction cache parity error corrected' or 'data cache search parity error detected' (your team)",
+     "seconds": 6.4,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE (event_template LIKE 'instruction cache parity error corrected%' OR event_template LIKE 'data cache search parity error detected%') AND event_date >= '2005-11-01' AND event_date < '2005-12-01'"
+     ],
+     "lookup_ms": 1499,
+     "note": null,
+     "applied": [
+      [
+       "cache parity errors",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "jana.kral",
+     "question": "How many cache parity errors were there in November 2005?",
+     "reference": 3213,
+     "ok": true,
+     "term": "cache parity errors",
+     "style": "stated",
+     "teacher": "lukas.brandt",
+     "saved": [
+      [
+       "add",
+       "cache parity errors",
+       "events whose message template starts with 'instruction cache parity error corrected' or 'data cache search parity error detected'",
+       "only you"
+      ],
+      [
+       "team",
+       "cache parity errors",
+       "events whose message template starts with 'instruction cache parity error corrected' or 'data cache search parity error detected'",
+       "your team"
+      ]
+     ]
+    },
+    {
+     "answer": "There were **16,718** memory errors in December 2005.\n\nI counted memory errors as correctable DDR errors, meaning events whose message contains \"ddr error\". The count covers 2005-12-01 through 2005-12-31.\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR errors, the messages that contain 'ddr error' (yours)",
+     "seconds": 6.0,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE message LIKE '%ddr error%' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 1678,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "personal",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "tomas.vrba",
+     "question": "How many memory errors were there in December 2005?",
+     "reference": 16718,
+     "ok": true,
+     "term": "memory errors (own meaning)",
+     "style": "correction of the team's",
+     "teacher": "tomas.vrba",
+     "saved": [
+      [
+       "add",
+       "memory errors",
+       "correctable DDR errors, the messages that contain 'ddr error'",
+       "only you"
+      ]
+     ]
+    },
+    {
+     "answer": "There were **76,963 memory errors** in October 2005.\n\nI counted \"memory errors\" as correctable DDR memory errors, cache parity errors and CE sym events. The filter was messages containing \"ddr error\" or \"parity error\", or starting with \"CE sym\". The date range was 2005-10-01 through 2005-10-31.\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR memory errors plus cache parity errors and CE sym events: messages that contain 'ddr error' or 'parity error', or start wit\u2026 (your team); \u201ccache parity errors\u201d = events whose message template starts with 'instruction cache parity error corrected' or 'data cache search parity error detected' (your team)",
+     "seconds": 7.4,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE event_date >= '2005-10-01' AND event_date < '2005-11-01' AND (message LIKE '%ddr error%' OR message LIKE '%parity error%' OR message LIKE 'CE sym%')"
+     ],
+     "lookup_ms": 693,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "team",
+       null
+      ],
+      [
+       "cache parity errors",
+       "team",
+       "used in the meaning of \u201cmemory errors\u201d"
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many memory errors were there in October 2005?",
+     "reference": 76963,
+     "ok": true,
+     "term": "memory errors (own meaning)",
+     "style": "correction of the team's",
+     "teacher": "tomas.vrba",
+     "saved": [
+      [
+       "add",
+       "memory errors",
+       "correctable DDR errors, the messages that contain 'ddr error'",
+       "only you"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "seeded": [
+    {
+     "answer": "There were **64,077** memory errors in December 2005.\n\nI counted events with a message that contains \"ddr error\" or \"parity error\", or that starts with \"CE sym\". That covers correctable DDR errors, cache parity errors and CE sym events.\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR memory errors plus cache parity errors and CE sym events: messages that contain 'ddr error' or 'parity error', or start wit\u2026 (your team)",
+     "seconds": 7.9,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE event_date >= '2005-12-01' AND event_date < '2006-01-01' AND (message LIKE '%ddr error%' OR message LIKE '%parity error%' OR message LIKE 'CE sym%')"
+     ],
+     "lookup_ms": 2550,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many memory errors were there in December 2005?",
+     "reference": 64077,
+     "ok": true,
+     "level": "team"
+    },
+    {
+     "answer": "There were **59,995** comms errors in total.\n\nI counted them as ciod socket errors between compute and I/O nodes. That means messages starting with \"ciod: Error reading message prefix\" or \"ciod: failed to read message prefix\".\n\n**Memory used:** \u201ccomms errors\u201d = ciod socket errors between compute and I/O nodes: messages that start with 'ciod: Error reading message prefix' or 'ciod: failed to read me\u2026 (your department)",
+     "seconds": 6.8,
+     "sql": [
+      "SELECT COUNT(*) AS total FROM bgl_events WHERE message LIKE 'ciod: Error reading message prefix%' OR message LIKE 'ciod: failed to read message prefix%'"
+     ],
+     "lookup_ms": 741,
+     "note": null,
+     "applied": [
+      [
+       "comms errors",
+       "department",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "lukas.brandt",
+     "question": "How many comms errors were there in total?",
+     "reference": 59995,
+     "ok": true,
+     "level": "department"
+    },
+    {
+     "answer": "November 2005 had **50,538 node card problems**.\n\nI counted two kinds of event:\n- Events from the DISCOVERY, HARDWARE or MONITOR components whose message mentions \"node card\", in any capitalisation.\n- Events with level FATAL or FAILURE at a location that includes a node card. This covers compute and I/O cards, and any other card type.\n\n**Memory used:** \u201cnode card problems\u201d = a node card contains compute and I/O cards; its problems are events from component DISCOVERY, HARDWARE or MONITOR whose message mentions 'n\u2026 (your team)",
+     "seconds": 8.5,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE event_date >= '2005-11-01' AND event_date < '2005-12-01' AND ((component IN ('DISCOVERY','HARDWARE','MONITOR') AND LOWER(message) LIKE '%node card%') OR (level IN ('FATAL','FAILURE') AND node_card IS NOT NULL))"
+     ],
+     "lookup_ms": 854,
+     "note": null,
+     "applied": [
+      [
+       "node card problems",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many node card problems were there in November 2005?",
+     "reference": 50538,
+     "ok": true,
+     "level": "team relation"
+    },
+    {
+     "answer": " Rack R37 (the noisy rack) had **38,442** memory errors in total.\n\nI counted events from R37 whose message contains \"ddr error\" or \"parity error\", or starts with \"CE sym\". That covers correctable DDR errors, cache parity errors and CE sym events.\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR memory errors plus cache parity errors and CE sym events: messages that contain 'ddr error' or 'parity error', or start wit\u2026 (your team); \u201cthe noisy rack\u201d = rack R37, which produces by far the most events (your team)",
+     "seconds": 3.9,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE rack = 'R37' AND (message LIKE '%ddr error%' OR message LIKE '%parity error%' OR message LIKE 'CE sym%')"
+     ],
+     "lookup_ms": 825,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "team",
+       null
+      ],
+      [
+       "the noisy rack",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "lukas.brandt",
+     "question": "How many memory errors did the noisy rack have in total?",
+     "reference": 38442,
+     "ok": true,
+     "level": "team + team"
+    },
+    {
+     "answer": "There were **44,873 incidents** in December 2005.\n\nI counted every event with level FATAL or FAILURE, whether or not it had an alert label.\n\n**Memory used:** \u201cincidents\u201d = every event with level FATAL or FAILURE, whether or not it has an alert label (your team)",
+     "seconds": 3.5,
+     "sql": [
+      "SELECT COUNT(*) AS incidents FROM bgl_events WHERE level IN ('FATAL','FAILURE') AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 796,
+     "note": null,
+     "applied": [
+      [
+       "incidents",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many incidents were there in December 2005?",
+     "reference": 44873,
+     "ok": true,
+     "level": "team"
+    },
+    {
+     "answer": "December 2005 had **8,785 incidents**. I counted incidents as FATAL-level events from the KERNEL component, the ones that take a node down.\n\n**Memory used:** \u201cincidents\u201d = FATAL kernel events, the ones that take a node down: level FATAL and component KERNEL (your department)",
+     "seconds": 5.2,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE level='FATAL' AND component='KERNEL' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 740,
+     "note": null,
+     "applied": [
+      [
+       "incidents",
+       "department",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "vera.wolf",
+     "question": "How many incidents were there in December 2005?",
+     "reference": 8785,
+     "ok": true,
+     "level": "department"
+    },
+    {
+     "answer": "December 2005 had **17,797 incidents**.\n\nI counted incidents as events that carry an alert label, meaning the ones the administrators tagged as real alerts. The count covers 2005-12-01 through 2005-12-31.\n\n**Memory used:** \u201cincidents\u201d = events tagged as real alerts by the administrators: every event that has an alert label (official)",
+     "seconds": 4.1,
+     "sql": [
+      "SELECT COUNT(*) AS incidents FROM bgl_events WHERE alert_label IS NOT NULL AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 743,
+     "note": null,
+     "applied": [
+      [
+       "incidents",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many incidents were there in December 2005?",
+     "reference": 17797,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "There were **1,734,072 job failures** in total.\n\nI used your team's definition of a job failure. It counts three groups of events:\n- **Compute-node kernel panics (KERNRTSP) and terminations (KERNTERM):** together these account for 27,321 events.\n- **Core dumps:** these are events whose message starts with \"generating core\", and they account for 1,706,751 events.\n\nThe two groups don't overlap, so the total is just their sum.\n\n**Memory used:** \u201cjob failures\u201d = anything that ended a user's job: compute-node kernel panics and terminations (alert label KERNRTSP or KERNTERM) and core dumps (message te\u2026 (your department)",
+     "seconds": 7.3,
+     "sql": [
+      "SELECT COUNT(*) AS total, SUM(alert_label IN ('KERNRTSP','KERNTERM')) AS panics_terms, SUM(event_template LIKE 'generating core%') AS core_dumps FROM bgl_events WHERE alert_label IN ('KERNRTSP','KERNTERM') OR event_template LIKE 'generating core%'"
+     ],
+     "lookup_ms": 816,
+     "note": null,
+     "applied": [
+      [
+       "job failures",
+       "department",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "quinn.nemec",
+     "question": "How many job failures were there in total?",
+     "reference": 1734072,
+     "ok": true,
+     "level": "department"
+    },
+    {
+     "answer": "November 2005 had **49,307** fatal events. I counted events with level FATAL or FAILURE, based on your team's definition of \"fatal events\".\n\n**Memory used:** \u201cfatal events\u201d = events with level FATAL or FAILURE (official)",
+     "seconds": 5.3,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE level IN ('FATAL','FAILURE') AND event_date >= '2005-11-01' AND event_date < '2005-12-01'"
+     ],
+     "lookup_ms": 777,
+     "note": null,
+     "applied": [
+      [
+       "fatal events",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many fatal events were there in November 2005?",
+     "reference": 49307,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "There were **32,251** Lustre problems in total. That is 31,531 events with alert label KERNMNTF and 720 with KERNMNT.\n\nI took \"Lustre problems\" to mean failed Lustre or filesystem mounts on compute nodes, which are the events labelled KERNMNTF or KERNMNT.\n\n**Memory used:** \u201clustre problems\u201d = failed Lustre / filesystem mounts on compute nodes: events with alert label KERNMNTF or KERNMNT (official)",
+     "seconds": 4.3,
+     "sql": [
+      "SELECT alert_label, COUNT(*) AS n FROM bgl_events WHERE alert_label IN ('KERNMNTF','KERNMNT') GROUP BY alert_label"
+     ],
+     "lookup_ms": 727,
+     "note": null,
+     "applied": [
+      [
+       "lustre problems",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many lustre problems were there in total?",
+     "reference": 32251,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "November 2005 had **11** TLB errors. I counted these as data TLB error interrupts, meaning events with the alert label KERNDTLB, with event dates from 2005-11-01 through 2005-11-30.\n\n**Memory used:** \u201ctlb errors\u201d = data TLB error interrupts: events with alert label KERNDTLB (official)",
+     "seconds": 5.1,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE alert_label = 'KERNDTLB' AND event_date >= '2005-11-01' AND event_date < '2005-12-01'"
+     ],
+     "lookup_ms": 779,
+     "note": null,
+     "applied": [
+      [
+       "tlb errors",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many TLB errors were there in November 2005?",
+     "reference": 11,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "There were **27,321** rts crashes in total. I counted events with alert label KERNRTSP or KERNTERM, which covers compute-node kernel panics and terminations.\n\n**Memory used:** \u201crts crashes\u201d = compute-node kernel panics and terminations: events with alert label KERNRTSP or KERNTERM (official)",
+     "seconds": 4.9,
+     "sql": [
+      "SELECT COUNT(*) AS total FROM bgl_events WHERE alert_label IN ('KERNRTSP','KERNTERM')"
+     ],
+     "lookup_ms": 893,
+     "note": null,
+     "applied": [
+      [
+       "rts crashes",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many rts crashes were there in total?",
+     "reference": 27321,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "[{\"type\": \"reasoning\", \"summary\": [{\"type\": \"summary_text\", \"text\": \"\", \"signature\": \"CAQSuwUKEwgUEAEYAjgBQgluYXJyYXRpb24SDGR2IgU4f8fNE25GQxoMBAEOGoRYUsZgTaYnIjB6H0DAKAJnCnZCY/qhBsl9YeBBnEYiV/zPXr4LTQALXNK4MlcY4usMsmWW9k6Rutwq1QSooRpV46fhPF6qER/s84R07kGdBO4DRWZ9lnFaQdv/zTutSIExjveANJ2+X6gjw/LdHN1GzUdDux7FkWGcn5fxmka2IOOH/B9hwCRo3oxEKNVzrIPjolvWF3H9BuE76TktYhwtl5ySngn884fBxOItjLfvv86geFKsAkfLREUFO9Ovb7WvZcWPX9Mj5vjPNHI7zd5u0nhp0msazaaSK2nbr5qx5oxZ1gwkCmw6HVZmMhUTIf5cRFjtDQ+YejEUjSRE/bFGb/+ECYIuqmHsb6F/j2TDdvZn9LDCsVQ6Dn5yVRdtiUiOHwtEfG6MWYvpiuqhfisiazVv5T1bTEcsYDF8KWhg6ot/BKeMMf/aQZ/vf3YUfVOha8KzC1KqkW+w84PZMVAGmz79tCpQhp0b0lCwmky9NXkIE8HlPVWKzR0DPRWH6la43XdgYTRrLbKyifUUydugP6+V3mkIKnJ4GI2uxS/NM6m++b/k+piBgMwDOa+qgIsJE7Bv3EIz6/7QACkj3P+5+8EGqKKga+kIpeYv8JAemCdUv38w8Pxc/MpiFNdYdjITNrtDqlCDKTouo+/umcxXd4LIY60R5BuRn8tc6T80Kpz/TKMCKNTQ5yEk+RbjHZDeDCE70NwFEzZlxF1RklFHHxhXBPEahKMk4oah1+9P3u3HTqTODmn0pM5a1EV3DwKiueHxhYQAk84yFCmAdN5Ygo/NNRRAu9WWhaYXXQY6T0bHT51vndX4WnQx08mUrvfH2dlDBbFHtd8SYRfscL2A8R++/UwpDAWOYSlrkEOVCUkYAQ==\"}]}]\n\n**Memory used:** \u201ccore dumps\u201d = core files written by crashing programs: events whose message template starts with 'generating core' (official)",
+     "seconds": 8.9,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE event_template LIKE 'generating core%' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'",
+      "SELECT substr(event_date,1,7) m, COUNT(*) FROM bgl_events WHERE event_template LIKE 'generating core%' GROUP BY m"
+     ],
+     "lookup_ms": 757,
+     "note": null,
+     "applied": [
+      [
+       "core dumps",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many core dumps were there in December 2005?",
+     "reference": 0,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "I/O nodes reported **47,529 events** in December 2005.\n\nI took \"io nodes\" to mean events from I/O cards (`card_type = 'IO'`). I counted events dated 2005-12-01 through 2005-12-31.\n\n**Memory used:** \u201cio nodes\u201d = events reported by I/O cards: card type IO (official)",
+     "seconds": 3.7,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE card_type = 'IO' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 804,
+     "note": null,
+     "applied": [
+      [
+       "io nodes",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many events did the io nodes report in December 2005?",
+     "reference": 47529,
+     "ok": true,
+     "level": "official"
+    },
+    {
+     "answer": "There were **27,321** kernel crashes in total.\n\nI took \"kernel crashes\" to mean the \"rts crashes\" definition, which covers compute-node kernel panics and terminations. That means events with alert label KERNRTSP or KERNTERM.\n\n- KERNRTSP: 3,983\n- KERNTERM: 23,338\n\n**Memory used:** \u201crts crashes\u201d = compute-node kernel panics and terminations: events with alert label KERNRTSP or KERNTERM (official)",
+     "seconds": 7.0,
+     "sql": [
+      "SELECT alert_label, COUNT(*) AS n FROM bgl_events WHERE alert_label IN ('KERNRTSP','KERNTERM') GROUP BY alert_label"
+     ],
+     "lookup_ms": 777,
+     "note": null,
+     "applied": [
+      [
+       "rts crashes",
+       "gold",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "mei.chen",
+     "question": "How many kernel crashes were there in total?",
+     "reference": 27321,
+     "ok": true,
+     "level": "official, by alias"
+    },
+    {
+     "answer": "There were **55,337** memory errors in November 2005.\n\nI counted events with a message that contains \"ddr error\" or \"parity error\", or that starts with \"CE sym\". That covers correctable DDR errors, cache parity errors and CE sym events.\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR memory errors plus cache parity errors and CE sym events: messages that contain 'ddr error' or 'parity error', or start wit\u2026 (your team)",
+     "seconds": 3.9,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE event_date >= '2005-11-01' AND event_date < '2005-12-01' AND (message LIKE '%ddr error%' OR message LIKE '%parity error%' OR message LIKE 'CE sym%')"
+     ],
+     "lookup_ms": 762,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "team",
+       "matched by spelling: \u201cmemroy errors\u201d \u2248 memory errors"
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many memroy errors were there in November 2005?",
+     "reference": 55337,
+     "ok": true,
+     "level": "team, typo"
+    },
+    {
+     "answer": "December 2005 had **64,077** RAM problems.\n\nI counted RAM problems as correctable DDR memory errors, cache parity errors and CE sym events. The filter matched messages containing \"ddr error\" or \"parity error\", or starting with \"CE sym\".\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR memory errors plus cache parity errors and CE sym events: messages that contain 'ddr error' or 'parity error', or start wit\u2026 (your team)",
+     "seconds": 7.7,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE event_date >= '2005-12-01' AND event_date < '2006-01-01' AND (message LIKE '%ddr error%' OR message LIKE '%parity error%' OR message LIKE 'CE sym%')"
+     ],
+     "lookup_ms": 820,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "team",
+       "matched by meaning with Mem0: \u201cram problems\u201d \u2248 ram errors (0.90)"
+      ]
+     ],
+     "writes": [],
+     "user": "lukas.brandt",
+     "question": "How many RAM problems were there in December 2005?",
+     "reference": 64077,
+     "ok": true,
+     "level": "team, synonym (Mem0)"
+    }
+   ],
+   "taught": [
+    {
+     "answer": "The quiet rack (R12) had **7,138 events** in December 2005.\n\n**Memory used:** \u201cthe quiet rack\u201d = rack R12 (your team)",
+     "seconds": 4.2,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE rack = 'R12' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 1606,
+     "note": null,
+     "applied": [
+      [
+       "the quiet rack",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "lukas.brandt",
+     "question": "How many events did the quiet rack have in December 2005?",
+     "reference": 7138,
+     "ok": true,
+     "term": "the quiet rack",
+     "style": "in passing",
+     "teacher": "eva.horak",
+     "saved": [
+      [
+       "add",
+       "the quiet rack",
+       "rack R12",
+       "only you"
+      ],
+      [
+       "team",
+       "the quiet rack",
+       "rack R12",
+       "your team"
+      ]
+     ]
+    },
+    {
+     "answer": "There were **563,489** alignment exceptions in total.\n\nI counted events whose template contains \"double-hummer alignment exceptions\" or \"floating point alignment exceptions\". That's 295,764 double-hummer events plus 267,725 floating point events. I left out the integer alignment exceptions.\n\n**Memory used:** \u201calignment exceptions\u201d = event messages whose template contains \"double-hummer alignment exceptions\" or \"floating point alignment exceptions\", not the integer ones (your team)",
+     "seconds": 7.0,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE event_template LIKE '%double-hummer alignment exceptions%' OR event_template LIKE '%floating point alignment exceptions%'"
+     ],
+     "lookup_ms": 1543,
+     "note": null,
+     "applied": [
+      [
+       "alignment exceptions",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many alignment exceptions were there in total?",
+     "reference": 563489,
+     "ok": true,
+     "term": "alignment exceptions",
+     "style": "stated",
+     "teacher": "tomas.vrba",
+     "saved": [
+      [
+       "add",
+       "alignment exceptions",
+       "event messages whose template contains \"double-hummer alignment exceptions\" or \"floating point alignment exceptions\", not the integer ones",
+       "only you"
+      ],
+      [
+       "team",
+       "alignment exceptions",
+       "event messages whose template contains \"double-hummer alignment exceptions\" or \"floating point alignment exceptions\", not the integer ones",
+       "your team"
+      ]
+     ]
+    },
+    {
+     "answer": "December 2005 had **1,296** login failures.\n\nI counted events whose message starts with \"ciod: LOGIN chdir(\" and contains \") failed\".\n\n**Memory used:** \u201clogin failures\u201d = ciod LOGIN chdir messages that failed, i.e. messages starting with 'ciod: LOGIN chdir(' and containing ') failed' (your team)",
+     "seconds": 6.3,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE message LIKE 'ciod: LOGIN chdir(%' AND message LIKE '%) failed%' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 1530,
+     "note": null,
+     "applied": [
+      [
+       "login failures",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many login failures were there in December 2005?",
+     "reference": 1296,
+     "ok": true,
+     "term": "login failures",
+     "style": "correction",
+     "teacher": "jana.kral",
+     "saved": [
+      [
+       "add",
+       "login failures",
+       "ciod LOGIN chdir messages that failed, i.e. messages starting with 'ciod: LOGIN chdir(' and containing ') failed'",
+       "only you"
+      ],
+      [
+       "team",
+       "login failures",
+       "ciod LOGIN chdir messages that failed, i.e. messages starting with 'ciod: LOGIN chdir(' and containing ') failed'",
+       "your team"
+      ]
+     ]
+    },
+    {
+     "answer": "There were **3,213** cache parity errors in November 2005.\n\nI counted events whose message starts with \"instruction cache parity error corrected\" or \"data cache search parity error detected\".\n\n**Memory used:** \u201ccache parity errors\u201d = events whose message starts with 'instruction cache parity error corrected' or 'data cache search parity error detected' (your team)",
+     "seconds": 6.1,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE event_date >= '2005-11-01' AND event_date < '2005-12-01' AND (message LIKE 'instruction cache parity error corrected%' OR message LIKE 'data cache search parity error detected%')"
+     ],
+     "lookup_ms": 1547,
+     "note": null,
+     "applied": [
+      [
+       "cache parity errors",
+       "team",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "jana.kral",
+     "question": "How many cache parity errors were there in November 2005?",
+     "reference": 3213,
+     "ok": true,
+     "term": "cache parity errors",
+     "style": "stated",
+     "teacher": "lukas.brandt",
+     "saved": [
+      [
+       "add",
+       "cache parity errors",
+       "events whose message starts with 'instruction cache parity error corrected' or 'data cache search parity error detected'",
+       "only you"
+      ],
+      [
+       "team",
+       "cache parity errors",
+       "events whose message starts with 'instruction cache parity error corrected' or 'data cache search parity error detected'",
+       "your team"
+      ]
+     ]
+    },
+    {
+     "answer": "December 2005 had **16,718** memory errors.\n\nI took \"memory errors\" to mean correctable DDR errors, which are events whose message contains \"ddr error\".\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR errors, the events whose message contains 'ddr error' (yours)",
+     "seconds": 8.1,
+     "sql": [
+      "SELECT COUNT(*) FROM bgl_events WHERE message LIKE '%ddr error%' AND event_date >= '2005-12-01' AND event_date < '2006-01-01'"
+     ],
+     "lookup_ms": 1568,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "personal",
+       null
+      ]
+     ],
+     "writes": [],
+     "user": "tomas.vrba",
+     "question": "How many memory errors were there in December 2005?",
+     "reference": 16718,
+     "ok": true,
+     "term": "memory errors (own meaning)",
+     "style": "correction of the team's",
+     "teacher": "tomas.vrba",
+     "saved": [
+      [
+       "add",
+       "memory errors",
+       "correctable DDR errors, the events whose message contains 'ddr error'",
+       "only you"
+      ]
+     ]
+    },
+    {
+     "answer": "There were **76,963 memory errors** in October 2005.\n\nI counted events from 2005-10-01 through 2005-10-31 whose message contains \"ddr error\" or \"parity error\", or starts with \"CE sym\". That covers correctable DDR errors, cache parity errors and CE sym events.\n\n**Memory used:** \u201cmemory errors\u201d = correctable DDR memory errors plus cache parity errors and CE sym events: messages that contain 'ddr error' or 'parity error', or start wit\u2026 (your team); \u201ccache parity errors\u201d = events whose message starts with 'instruction cache parity error corrected' or 'data cache search parity error detected' (your team)",
+     "seconds": 4.8,
+     "sql": [
+      "SELECT COUNT(*) AS n FROM bgl_events WHERE event_date >= '2005-10-01' AND event_date < '2005-11-01' AND (message LIKE '%ddr error%' OR message LIKE '%parity error%' OR message LIKE 'CE sym%')"
+     ],
+     "lookup_ms": 807,
+     "note": null,
+     "applied": [
+      [
+       "memory errors",
+       "team",
+       null
+      ],
+      [
+       "cache parity errors",
+       "team",
+       "used in the meaning of \u201cmemory errors\u201d"
+      ]
+     ],
+     "writes": [],
+     "user": "petra.lind",
+     "question": "How many memory errors were there in October 2005?",
+     "reference": 76963,
+     "ok": true,
+     "term": "memory errors (own meaning)",
+     "style": "correction of the team's",
+     "teacher": "tomas.vrba",
+     "saved": [
+      [
+       "add",
+       "memory errors",
+       "correctable DDR errors, the events whose message contains 'ddr error'",
+       "only you"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "minutes": 6.4
+}

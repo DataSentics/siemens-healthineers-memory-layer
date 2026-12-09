@@ -7,7 +7,7 @@ Each cell: one mark per run. Memory layer: one (matched to the expected meaning)
 | S1 | reworded | same | ✓one ✓one | ✓NONE ✓NONE |
 | S2 | explanation dropped | same | ✓one ✓one | ✓NONE ✓NONE |
 | S3 | explanation added | same | ✓one ✓one | ✓UPDATE ✓UPDATE |
-| S4 | written differently: rack number | same | ✗two ✗two | ✓NONE ✓NONE |
+| S4 | written differently: rack number | same | ✓one ✓one | ✓NONE ✓NONE |
 | S5 | written differently: component name | same | ✓one ✓one | ✓NONE ✓NONE |
 | S6 | written differently: number format | same | ✓one ✓one | ✓NONE ✓NONE |
 | S7 | written differently: quotes dropped | same | ✓one ✓one | ✓NONE ✓NONE |
@@ -20,7 +20,7 @@ Each cell: one mark per run. Memory layer: one (matched to the expected meaning)
 | S14 | explanation added | same | ✓one ✓one | ✓UPDATE ✓UPDATE |
 | S15 | reworded | same | ✓one ✓one | ✓NONE ✓NONE |
 | D1 | other number | different | ✓two ✓two | ✗UPDATE ✗UPDATE |
-| D2 | other number | different | ✓two ✓two | ✓ADD ✓ADD |
+| D2 | other number | different | ✓two ✓two | ✗UPDATE ✓ADD |
 | D3 | opposite | different | ✓two ✓two | ✗UPDATE ✗UPDATE |
 | D4 | narrower | different | ✓two ✓two | ✗NONE ✗NONE |
 | D5 | broader | different | ✓two ✓two | ✗UPDATE ✗UPDATE |
@@ -46,8 +46,8 @@ Each cell: one mark per run. Memory layer: one (matched to the expected meaning)
 
 | | Same meaning merged | Different meanings kept apart |
 | --- | --- | --- |
-| Memory layer (Mem0 update phase, our prompt) | 36 / 38 | 36 / 36 |
-| Mem0 default | 30 / 30 | 6 / 32 |
+| Memory layer (Mem0 update phase, our prompt) | 38 / 38 | 36 / 36 |
+| Mem0 default | 30 / 30 | 5 / 32 |
 
 - Mem0 default, expected same: NONE 24, UPDATE 6
-- Mem0 default, expected different: ADD 6, NONE 6, UPDATE 20
+- Mem0 default, expected different: ADD 5, NONE 6, UPDATE 21

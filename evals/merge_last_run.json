@@ -74,9 +74,9 @@
  "S4": [
   {
    "layer": {
-    "found": "two",
-    "how": null,
-    "matched": null
+    "found": "one",
+    "how": "mem0",
+    "matched": "rack R37"
    },
    "mem0": {
     "event": "NONE",
@@ -85,9 +85,9 @@
   },
   {
    "layer": {
-    "found": "two",
-    "how": null,
-    "matched": null
+    "found": "one",
+    "how": "mem0",
+    "matched": "rack R37"
    },
    "mem0": {
     "event": "NONE",
@@ -391,8 +391,8 @@
     "matched": null
    },
    "mem0": {
-    "event": "ADD",
-    "text": null
+    "event": "UPDATE",
+    "text": "the busy card: node card R12-M0-N5"
    }
   },
   {
